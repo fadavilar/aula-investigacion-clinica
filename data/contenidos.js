@@ -3,7 +3,7 @@ window.APP = {
   meta: {
     titulo: 'Aula de investigación clínica',
     subtitulo: 'Lectura crítica, revisiones sistemáticas con apoyo de IA, gestores de referencias y normas ofimáticas',
-    version: '0.9.0',
+    version: '0.10.0',
     actualizado: '2026-12-08',
     autor: 'Fabian Antonio Dávila Ramírez'
   },

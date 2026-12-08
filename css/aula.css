@@ -486,3 +486,26 @@ a.cita-fm:hover, a.cita-fm:focus-visible{ text-decoration:underline; }
 @media (max-width:640px){ .tc-grid .m-inputs{ padding:12px 10px; } .tc-tab{ font-size:.8rem; } .tc-tab th{ padding:2px 2px; } .tc-c{ padding:6px 3px; min-height:2.2em; } .tc-tab th input{ width:2.9em; padding:2px 2px; font-size:.8rem; } .tc-esq{ font-size:.62rem; } .tc-eje{ white-space:normal; gap:3px; } .tc-eje .tc-i{ width:1.35em; height:1.35em; } }
 @media print{ .tc-tab th input{ border:none; } .tc-i{ display:none; } }
 
+
+/* ===== Metanálisis: llamadas del forest plot y metanálisis en red ===== */
+.co-b{ cursor:help; }
+.co-b circle{ fill: var(--primary); stroke: var(--surface); stroke-width:2; }
+.co-b:hover circle, .co-b:focus-visible circle{ fill: var(--accent); }
+.co-b:focus{ outline:none; } .co-b:focus-visible circle{ stroke: var(--text); stroke-width:2.5; }
+.co-n{ fill: var(--on-primary); font-size:12px; font-weight:800; pointer-events:none; }
+.co-lista{ margin: 10px 0 14px; padding-left: 1.6em; display:grid; gap:6px; line-height:1.5; }
+.co-lista li::marker{ font-weight:800; color: var(--primary); }
+.nm-e line{ stroke: var(--text-muted); stroke-linecap:round; opacity:.55; }
+.nm-e.nm-dir line{ stroke: var(--accent); opacity:1; }
+.nm-e.nm-cam line{ stroke: var(--primary); opacity:.9; }
+.nm-e:hover line, .nm-e:focus-visible line{ opacity:1; }
+.nm-lab{ paint-order: stroke; stroke: var(--surface); stroke-width:4px; }
+.nm-ind{ stroke: var(--accent); stroke-width:3; stroke-dasharray:7 6; fill:none; }
+.nm-n circle{ fill: var(--surface-2); stroke: var(--text-muted); stroke-width:2; }
+.nm-n.on circle{ fill: color-mix(in srgb, var(--accent) 22%, var(--surface)); stroke: var(--accent); stroke-width:3; }
+.nm-id{ font-weight:800; font-size:15px; fill: var(--text); pointer-events:none; }
+.nm-tab th[scope="row"]{ text-align:left; font-weight:600; }
+.nm-tab input{ width: 6em; }
+.nm-res th, .nm-res td{ background: var(--primary-tint); }
+.nm-pasos{ padding-left:1.6em; display:grid; gap:8px; line-height:1.55; }
+.nm-pasos li::marker{ font-weight:800; color: var(--primary); }

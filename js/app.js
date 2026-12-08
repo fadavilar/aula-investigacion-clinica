@@ -62,10 +62,10 @@ const PARTES = [
   { id:"A1", k:"Primer año", t:"Ruta R1", d:"Metodología I y Lectura crítica: alcance, preguntas y entregas." },
   { id:"A2", k:"Segundo año", t:"Ruta R2", d:"Proyecto de investigación I y II: alcance, preguntas y entregas." },
   { id:"N", k:"Calificación", t:"Rúbrica y notas", d:"Cómo se evalúa, calendario, calculadora y consolidador del docente." },
-  { id:"I", k:"Primera parte", t:"Planear el estudio", d:"Pregunta, diseño, tamaño de muestra, variables y protocolo." },
-  { id:"II", k:"Segunda parte", t:"Leer y evaluar", d:"Efecto, pronóstico, pruebas diagnósticas, metanálisis y guías." },
-  { id:"III", k:"Tercera parte", t:"Sintetizar y publicar", d:"Revisión sistemática con IA, avance de resultados, citas y formato." },
-  { id:"IV", k:"Cuarta parte", t:"Recursos", d:"Mapas mentales, glosario y referencias." }
+  { id:"I", k:"Primera parte", t:"Planear el estudio", d:"Lo que se decide antes de recoger el primer dato." },
+  { id:"II", k:"Segunda parte", t:"Leer y evaluar", d:"Cuánto confiar en un resultado antes de aplicarlo a un paciente." },
+  { id:"III", k:"Tercera parte", t:"Sintetizar y publicar", d:"De los datos al manuscrito, con la IA como apoyo que se verifica." },
+  { id:"IV", k:"Cuarta parte", t:"Recursos", d:"Material de consulta para repasar y verificar." }
 ];
 const SECCIONES = [
   { id:"resumen", part:null, toc:"Resumen", title:"Resumen", sub:"Para qué sirve el aula y cómo recorrerla", open:true, subs:[{id:"resumen-relato",label:"El recorrido, paso a paso"},{id:"resumen-preguntas",label:"Las preguntas del aula"}] },
@@ -89,7 +89,7 @@ const SECCIONES = [
   { id:"efecto", part:"II", toc:"¿Qué tan grande es el efecto?", title:"¿Qué tan grande y qué tan preciso es el efecto?", sub:"Riesgos, RR, OR, reducción absoluta y NNT", open:false },
   { id:"pronostico", part:"II", toc:"¿Cómo se lee un pronóstico?", title:"¿Cómo se lee un estudio de pronóstico?", sub:"Cohorte, hazard ratio y curvas de supervivencia", open:false, subs:[{id:"pronostico-lectura",label:"Cinco preguntas de lectura"}] },
   { id:"diagnostica", part:"II", toc:"¿Qué tan buena es la prueba?", title:"¿Qué tan buena es una prueba diagnóstica?", sub:"Sensibilidad, especificidad, razones de verosimilitud y probabilidad postest", open:false },
-  { id:"metanalisis", part:"II", toc:"¿Cómo se lee un metanálisis?", title:"¿Cómo se lee un metanálisis?", sub:"Forest plot, efecto combinado y heterogeneidad", open:false },
+  { id:"metanalisis", part:"II", toc:"¿Cómo se lee un metanálisis?", title:"¿Cómo se lee un metanálisis?", sub:"Forest plot con llamadas, heterogeneidad y metanálisis en red", open:false, subs:[{id:"metanalisis-forest",label:"El forest plot, paso a paso"},{id:"metanalisis-red",label:"Metanálisis en red"}] },
   { id:"guias", part:"II", toc:"¿Cuánto confiar en una guía?", title:"¿Cuánto confiar en una guía de práctica clínica y en un estudio económico?", sub:"AGREE II y razón de costo-efectividad incremental", open:false, subs:[{id:"guias-agree",label:"AGREE II"},{id:"guias-rcei",label:"Costo-efectividad"}] },
   { id:"articulos", part:"II", toc:"¿Y en un artículo real?", title:"¿Cómo se lee críticamente un artículo real?", sub:"Cinco artículos de PubMed, uno por diseño, con preguntas ajustadas", open:false },
   { id:"practica", part:"II", toc:"¿Reconoces el diseño?", title:"¿Reconoces el diseño, la herramienta y la medida?", sub:"Preguntas de práctica con retroalimentación", open:false },
@@ -1421,50 +1421,105 @@ function diagnostica(){
 }
 
 /* ============================================================ RUTA R1: METANÁLISIS */
-const MA = { modelo:"fijo", filas:[ ["Estudio A",12,100,24,100], ["Estudio B",30,250,45,250], ["Estudio C",9,80,8,80], ["Estudio D",25,300,50,300], ["Estudio E",22,120,15,120] ] };
+const MA = { modelo:"fijo", llamadas:true, filas:[ ["Estudio A",12,100,24,100], ["Estudio B",30,250,45,250], ["Estudio C",9,80,8,80], ["Estudio D",25,300,50,300], ["Estudio E",22,120,15,120] ] };
+/* Normal estándar acumulada (aproximación de Abramowitz y Stegun 7.1.26) */
+function normCdf(z){ const x = Math.abs(z)/Math.SQRT2, t = 1/(1 + 0.3275911*x), e = 1 - (((((1.061405429*t - 1.453152027)*t + 1.421413741)*t - 0.284496736)*t + 0.254829592)*t)*Math.exp(-x*x); return z >= 0 ? (1 + e)/2 : (1 - e)/2; }
+function lnGamma(z){ const g = [676.5203681218851,-1259.1392167224028,771.32342877765313,-176.61502916214059,12.507343278686905,-0.13857109526572012,9.9843695780195716e-6,1.5056327351493116e-7];
+  if(z < 0.5) return Math.log(Math.PI/Math.sin(Math.PI*z)) - lnGamma(1 - z);
+  z -= 1; let x = 0.99999999999980993; for(let i=0;i<8;i++) x += g[i]/(z + i + 1); const t = z + 7.5; return 0.5*Math.log(2*Math.PI) + (z + 0.5)*Math.log(t) - t + Math.log(x); }
+/* P(χ² > x) con k grados de libertad: gamma incompleta regularizada (serie o fracción continua) */
+function chi2Sf(x, k){
+  if(!(x > 0)) return 1; const a = k/2, y = x/2, f = Math.exp(-y + a*Math.log(y) - lnGamma(a));
+  if(y < a + 1){ let s = 1/a, t = s; for(let n=1;n<300;n++){ t *= y/(a + n); s += t; if(t < s*1e-13) break; } return Math.max(0, 1 - s*f); }
+  let b = y + 1 - a, c = 1e300, d = 1/b, h = d;
+  for(let i=1;i<300;i++){ const an = -i*(i - a); b += 2; d = an*d + b; if(Math.abs(d) < 1e-300) d = 1e-300; c = b + an/c; if(Math.abs(c) < 1e-300) c = 1e-300; d = 1/d; const del = d*c; h *= del; if(Math.abs(del - 1) < 1e-13) break; }
+  return f*h;
+}
+const pTxt = p=> p < 0.001 ? "< 0,001" : "= " + fmt(p, 3);
 function metaCalc(filas, modelo){
   const est = filas.map(f=>{ let [n, a, n1, c, n2] = f; if([a,n1,c,n2].some(x=> !Number.isInteger(x) || x < 0) || a > n1 || c > n2 || !n1 || !n2) return null;
     let A = a, B = n1 - a, Cc = c, D = n2 - c; if(!A || !Cc || !B || !D){ A += 0.5; B += 0.5; Cc += 0.5; D += 0.5; }
-    const y = Math.log((A/(A + B))/(Cc/(Cc + D))), v = 1/A - 1/(A + B) + 1/Cc - 1/(Cc + D); return { n, y, v, se:Math.sqrt(v) }; });
+    const y = Math.log((A/(A + B))/(Cc/(Cc + D))), v = 1/A - 1/(A + B) + 1/Cc - 1/(Cc + D); return { n, a, n1, c, n2, y, v, se:Math.sqrt(v) }; });
   if(est.some(e=> !e) || est.length < 2) return null;
   const w = est.map(e=> 1/e.v), sw = w.reduce((a,b)=> a + b, 0), yf = est.reduce((a,e,i)=> a + w[i]*e.y, 0)/sw;
   const Q = est.reduce((a,e,i)=> a + w[i]*(e.y - yf)*(e.y - yf), 0), df = est.length - 1, I2 = Q > 0 ? Math.max(0, (Q - df)/Q) : 0;
   const tau2 = Math.max(0, (Q - df)/(sw - w.reduce((a,x)=> a + x*x, 0)/sw));
   const wr = est.map(e=> 1/(e.v + (modelo === "aleatorio" ? tau2 : 0))), swr = wr.reduce((a,b)=> a + b, 0), y = est.reduce((a,e,i)=> a + wr[i]*e.y, 0)/swr, se = Math.sqrt(1/swr);
-  return { est:est.map((e,i)=> Object.assign(e, { peso:wr[i]/swr })), y, se, Q, df, I2, tau2, rr:Math.exp(y), lo:Math.exp(y - 1.96*se), hi:Math.exp(y + 1.96*se) };
+  const z = y/se;
+  return { est:est.map((e,i)=> Object.assign(e, { peso:wr[i]/swr, lo:Math.exp(e.y - 1.96*e.se), hi:Math.exp(e.y + 1.96*e.se) })), y, se, Q, df, I2, tau2, pQ:chi2Sf(Q, df), z, pZ:2*(1 - normCdf(Math.abs(z))), rr:Math.exp(y), lo:Math.exp(y - 1.96*se), hi:Math.exp(y + 1.96*se) };
 }
-function forestSVG(r){
-  const mob = MOB(), W = VW(820, 344), fila = VW(34, 40), lab = VW(150, 92), der = VW(210, 0), T = 34, n = r.est.length, H = T + (n + 1)*fila + 70;
-  const all = r.est.flatMap(e=> [Math.exp(e.y - 1.96*e.se), Math.exp(e.y + 1.96*e.se)]).concat([r.lo, r.hi]);
-  const lo = Math.min(0.2, Math.min(...all)*0.9), hi = Math.max(2, Math.max(...all)*1.1), x0 = lab, x1 = W - der - 10;
+/* Llamadas del forest plot, en el orden de lectura que proponen Dettori y colaboradores (2021): primero la medida, luego los estudios,
+   el rombo y la heterogeneidad. El texto se recalcula con los datos de la tabla. */
+const CO_FOREST = [
+  { t:"Empieza por la medida", d:r=> "La columna de la derecha dice qué se combinó: aquí, un riesgo relativo (RR) de un desenlace binario, en escala logarítmica. Con un RR o un OR la línea de no efecto está en 1; con una diferencia de medias (desenlace continuo), en 0." },
+  { t:"Los datos de cada grupo", d:r=> "Eventos y total de participantes en la intervención y en el control. Con un desenlace continuo verías la media, la desviación estándar y el tamaño de cada grupo." + (MOB() ? " En el celular están en la tabla de arriba." : "") },
+  { t:"El cuadrado: estimación y peso", d:r=>{ const m = r.est.reduce((a,e)=> e.peso > a.peso ? e : a); return "El centro del cuadrado es el efecto de cada estudio y su área es proporcional al peso: los estudios más grandes y precisos pesan más y atraen la mirada. Aquí el que más pesa es " + m.n + " (" + fmt(m.peso*100, 1) + " %)."; } },
+  { t:"La línea: el intervalo de confianza", d:r=>{ const k = r.est.filter(e=> e.lo <= 1 && e.hi >= 1).length; return "La línea horizontal es el IC 95 % de cada estudio. Si cruza la línea de no efecto, ese estudio por sí solo no demuestra diferencia: aquí la cruzan " + k + " de " + r.est.length + "."; } },
+  { t:"La línea de no efecto", d:r=> "La vertical punteada marca RR = 1. Como el desenlace es indeseable, a la izquierda (RR menor de 1) se favorece la intervención y a la derecha, el control." },
+  { t:"El rombo: el efecto combinado", d:r=> "Su centro es el RR combinado (" + fmt(r.rr, 2) + ") y su ancho, el IC 95 % (" + fmt(r.lo, 2) + " a " + fmt(r.hi, 2) + "). " + (r.lo <= 1 && r.hi >= 1 ? "Cruza 1: el conjunto no demuestra diferencia." : "No cruza 1: el conjunto muestra una diferencia.") },
+  { t:"La heterogeneidad", d:r=> "Mira primero si los intervalos se superponen. Luego la prueba Q (p " + pTxt(r.pQ) + "; tiene poca potencia con pocos estudios) e I² (" + fmt(r.I2*100, 0) + " %), que estima qué parte de la variación entre estudios no se debe al azar." },
+  { t:"La prueba del efecto global", d:r=> "Z = " + fmt(r.z, 2) + " (p " + pTxt(r.pZ) + ") confirma lo que muestra el rombo. Que sea significativa no dice si el efecto importa en la clínica: para eso mira el tamaño del efecto y su intervalo." }
+];
+/* Llamada numerada dentro de un SVG: círculo con número, operable con teclado y con su ficha */
+function llamada(s, x, y, i, html){
+  const g = sv("g",{class:"co-b"}, s); sv("circle",{cx:x, cy:y, r:10}, g); tx(g, x, y + 4.5, String(i), "co-n", "middle");
+  activable(g, "Llamada " + i); bindTip(g, html); return g;
+}
+function forestSVG(r, co){
+  const mob = MOB(), W = VW(820, 344), fila = VW(34, 40), lab = VW(120, 92), cols = mob ? 0 : 196, der = VW(200, 0), T = 42, n = r.est.length;
+  const ty = T + (n + 1)*fila + 6, fy = ty + 64, H = fy + (mob ? 50 : 30);
+  const all = r.est.flatMap(e=> [e.lo, e.hi]).concat([r.lo, r.hi]);
+  const lo = Math.min(0.2, Math.min(...all)*0.9), hi = Math.max(2, Math.max(...all)*1.1), x0 = lab + cols + (co ? 8 : 0), x1 = W - der - (mob ? 6 : 16);
   const lx = x=> x0 + (x1 - x0)*(Math.log(Math.min(hi, Math.max(lo, x))) - Math.log(lo))/(Math.log(hi) - Math.log(lo));
-  const s = svgEl(W, H, "forest-svg", "Forest plot del metanálisis");
-  tx(s, 0, 18, "Estudio", "ax-s ax-b"); if(!mob) tx(s, W, 18, "RR (IC 95 %) · peso", "ax-s ax-b", "end");
-  const ty = T + (n + 1)*fila + 6;
+  const s = svgEl(W, H, "forest-svg", "Forest plot del metanálisis" + (co ? ", con llamadas numeradas" : ""));
+  tx(s, 0, 24, "Estudio", "ax-s ax-b");
+  if(!mob){ tx(s, lab + 48, 14, "Intervención", "ax-s ax-b", "middle"); tx(s, lab + 146, 14, "Control", "ax-s ax-b", "middle"); tx(s, lab + 48, 30, "eventos/total", "ax-s ax-muted", "middle"); tx(s, lab + 146, 30, "eventos/total", "ax-s ax-muted", "middle"); tx(s, W, 24, "RR (IC 95 %) · peso", "ax-s ax-b", "end"); }
   [0.25, 0.5, 1, 2, 4].filter(t=> t >= lo && t <= hi).forEach(t=>{ sv("line",{x1:lx(t), x2:lx(t), y1:T - 6, y2:ty, class:t === 1 ? "ef-uno" : "grid-l"}, s); tx(s, lx(t), ty + 18, fmt(t, t < 1 ? 2 : 0), "ax-s", "middle"); });
   tx(s, lx(1) - 8, ty + 38, mob ? "← Intervención" : "← Favorece la intervención", "ax-s ax-muted", "end"); tx(s, lx(1) + 8, ty + 38, mob ? "Control →" : "Favorece el control →", "ax-s ax-muted", "start");
-  const maxP = Math.max(...r.est.map(e=> e.peso));
-  r.est.forEach((e,i)=>{ const y = T + i*fila + fila/2, g = sv("g",{class:"fo-row"}, s), l = Math.exp(e.y - 1.96*e.se), h = Math.exp(e.y + 1.96*e.se), lado = 6 + 14*Math.sqrt(e.peso/maxP);
-    tx(g, 0, y + 5, e.n, "ax-t"); sv("line",{x1:lx(l), x2:lx(h), y1:y, y2:y, class:"ef-ci-l"}, g); sv("rect",{x:lx(Math.exp(e.y)) - lado/2, y:y - lado/2, width:lado, height:lado, class:"fo-sq"}, g);
-    const txt = fmt(Math.exp(e.y), 2) + " (" + fmt(l, 2) + " a " + fmt(h, 2) + ") · " + fmt(e.peso*100, 1) + " %";
+  const maxP = Math.max(...r.est.map(e=> e.peso)), pos = {};
+  r.est.forEach((e,i)=>{ const y = T + i*fila + fila/2, g = sv("g",{class:"fo-row"}, s), lado = 6 + 14*Math.sqrt(e.peso/maxP), cx = lx(Math.exp(e.y));
+    tx(g, 0, y + 5, e.n, "ax-t");
+    if(!mob){ tx(g, lab + 48, y + 5, e.a + "/" + e.n1, "ax-s", "middle"); tx(g, lab + 146, y + 5, e.c + "/" + e.n2, "ax-s", "middle"); }
+    sv("line",{x1:lx(e.lo), x2:lx(e.hi), y1:y, y2:y, class:"ef-ci-l"}, g); sv("rect",{x:cx - lado/2, y:y - lado/2, width:lado, height:lado, class:"fo-sq"}, g);
+    const txt = fmt(Math.exp(e.y), 2) + " (" + fmt(e.lo, 2) + " a " + fmt(e.hi, 2) + ") · " + fmt(e.peso*100, 1) + " %";
     if(!mob) tx(g, W, y + 5, txt, "ax-s", "end");
-    activable(g, e.n + ": RR " + txt); bindTip(g, ()=> "<h5>" + esc(e.n) + "</h5><p>RR <strong>" + fmt(Math.exp(e.y), 2) + "</strong>, IC 95 %: " + fmt(l, 2) + " a " + fmt(h, 2) + "</p><p>Peso en el combinado: " + fmt(e.peso*100, 1) + " %</p>"); });
+    if(e.peso === maxP) pos.cuad = [cx + lado/2 + 12, y - lado/2 - 6];
+    if(!pos.ic || lx(e.hi) - lx(e.lo) > pos.ancho){ pos.ancho = lx(e.hi) - lx(e.lo); pos.ic = lx(e.lo) - 14 > x0 + 4 ? [lx(e.lo) - 14, y] : [lx(e.hi) + 14, y]; }
+    activable(g, e.n + ": RR " + txt); bindTip(g, ()=> "<h5>" + esc(e.n) + "</h5><p>RR <strong>" + fmt(Math.exp(e.y), 2) + "</strong>, IC 95 %: " + fmt(e.lo, 2) + " a " + fmt(e.hi, 2) + "</p><p>Eventos: " + e.a + "/" + e.n1 + " en la intervención y " + e.c + "/" + e.n2 + " en el control.</p><p>Peso en el combinado: " + fmt(e.peso*100, 1) + " %</p>"); });
   const yd = T + n*fila + fila/2, g = sv("g",{class:"fo-comb"}, s);
   sv("polygon",{points:[lx(r.lo) + "," + yd, lx(r.rr) + "," + (yd - 9), lx(r.hi) + "," + yd, lx(r.rr) + "," + (yd + 9)].join(" "), class:"fo-diam"}, g);
   tx(g, 0, yd + 5, "Combinado", "ax-t ax-b"); if(!mob) tx(g, W, yd + 5, fmt(r.rr, 2) + " (" + fmt(r.lo, 2) + " a " + fmt(r.hi, 2) + ")", "ax-s ax-b", "end");
   activable(g, "Combinado: RR " + fmt(r.rr, 2)); bindTip(g, ()=> "<h5>Efecto combinado</h5><p>RR <strong>" + fmt(r.rr, 2) + "</strong>, IC 95 %: " + fmt(r.lo, 2) + " a " + fmt(r.hi, 2) + "</p><p>I² = " + fmt(r.I2*100, 0) + " %</p>");
+  /* pie: heterogeneidad y efecto global, como en los forest plots publicados */
+  const fx0 = co ? 24 : 0, tau = MA.modelo === "aleatorio" ? "τ² = " + fmt(r.tau2, 3) + "; " : "", qTxt = "Q = " + fmt(r.Q, 2) + ", gl = " + r.df + " (p " + pTxt(r.pQ) + ")", i2Txt = "I² = " + fmt(r.I2*100, 0) + " %", glob = "Z = " + fmt(r.z, 2) + " (p " + pTxt(r.pZ) + ")";
+  if(mob){ tx(s, fx0, fy, "Heterogeneidad: Q = " + fmt(r.Q, 2) + ", gl = " + r.df, "ax-s", "start"); tx(s, fx0, fy + 20, tau + "p " + pTxt(r.pQ) + "; " + i2Txt, "ax-s", "start"); tx(s, fx0, fy + 40, "Efecto global: " + glob, "ax-s", "start"); }
+  else { tx(s, fx0, fy, "Heterogeneidad: " + tau + qTxt + "; " + i2Txt, "ax-s", "start"); tx(s, fx0, fy + 20, "Prueba del efecto global: " + glob, "ax-s", "start"); }
+  if(co){
+    const tip = i=> ()=> "<h5>" + (i + 1) + ". " + esc(CO_FOREST[i].t) + "</h5><p>" + esc(CO_FOREST[i].d(r)) + "</p>";
+    const P = [
+      mob ? [W - 12, ty + 18] : [W - 172, 20],
+      mob ? [lab - 10, 20] : [lab - 14, 14],
+      pos.cuad, pos.ic,
+      [lx(1), T - 18],
+      [Math.min(lx(r.hi) + 16, x1 + (mob ? -2 : 10)), yd],
+      [10, fy - 4], [10, fy + (mob ? 36 : 16)]
+    ];
+    P.forEach((p,i)=> llamada(s, p[0], p[1], i + 1, tip(i)));
+  }
   return s;
 }
 function metanalisis(){
   const b = $("metanalisis");
   b.appendChild(el("p",null,["Un metanálisis combina los resultados de varios estudios comparables en un solo efecto, dando más peso a los más precisos. El forest plot muestra cada estudio (un cuadrado, más grande cuanto más pesa, con su intervalo) y el efecto combinado (el rombo). La heterogeneidad (I²) dice qué parte de la variación entre estudios no se explica por el azar."]));
+  M.sub(b, "metanalisis-forest", "El forest plot, paso a paso", "Los números del gráfico siguen el orden de lectura: de la medida a la heterogeneidad. Pasa el cursor o toca cada número.");
   b.appendChild(M.chips([{id:"fijo", label:"Efecto fijo (inverso de la varianza)"},{id:"aleatorio", label:"Efectos aleatorios (DerSimonian-Laird)"}], MA.modelo, id=>{ MA.modelo = id; calc(); }, "Modelo"));
   const tabla = el("div"), add = el("button",{type:"button", class:"btn"},["Agregar estudio"]), reset = el("button",{type:"button", class:"btn"},["Volver al ejemplo"]);
   b.appendChild(tabla); b.appendChild(el("div",{class:"tools-row"},[add, reset]));
   b.appendChild(el("p",{class:"muted small"},["Los cinco estudios de partida son ficticios, para practicar. El desenlace se supone indeseable (un RR menor de 1 favorece la intervención)."]));
-  const how = M.howTo("cada fila es un estudio; si su línea cruza el 1, ese estudio solo no demuestra diferencia. El rombo es el efecto combinado y su ancho, el intervalo."), box = el("div",{class:"chart-box"}), lec = M.reading();
-  b.appendChild(how); b.appendChild(box); b.appendChild(lec);
-  b.appendChild(M.sourceLine("Cálculo propio sobre el logaritmo del RR, con corrección de 0,5 si una celda vale cero. Métodos: DerSimonian y Laird (1986); I² según Higgins y colaboradores (2003); interpretación según el Cochrane Handbook, capítulo 10."));
+  const how = M.howTo("cada fila es un estudio; si su línea cruza el 1, ese estudio solo no demuestra diferencia. El rombo es el efecto combinado y su ancho, el intervalo. Los círculos numerados explican cada parte."), box = el("div",{class:"chart-box"}), guia = el("ol",{class:"co-lista"}), lec = M.reading();
+  b.appendChild(M.chips([{id:"si", label:"Con llamadas"},{id:"no", label:"Sin llamadas"}], MA.llamadas ? "si" : "no", id=>{ MA.llamadas = id === "si"; calc(); }, "Llamadas del gráfico"));
+  b.appendChild(how); b.appendChild(box); b.appendChild(guia); b.appendChild(lec);
+  b.appendChild(M.sourceLine("Cálculo propio sobre el logaritmo del RR, con corrección de 0,5 si una celda vale cero. Métodos: DerSimonian y Laird (1986); I² según Higgins y colaboradores (2003); interpretación según el Cochrane Handbook, capítulo 10. Orden de lectura y llamadas basados en Dettori y colaboradores (2021)."));
   const ejemplo = MA.filas.map(f=> f.slice());
   function pintaTabla(){
     tabla.innerHTML = "";
@@ -1480,14 +1535,141 @@ function metanalisis(){
   add.addEventListener("click", ()=>{ MA.filas.push(["Estudio " + String.fromCharCode(65 + MA.filas.length % 26), 10, 100, 12, 100]); pintaTabla(); calc(); });
   reset.addEventListener("click", ()=>{ MA.filas = ejemplo.map(f=> f.slice()); pintaTabla(); calc(); });
   function calc(){
-    const r = metaCalc(MA.filas, MA.modelo); box.innerHTML = "";
+    const r = metaCalc(MA.filas, MA.modelo); box.innerHTML = ""; guia.innerHTML = "";
     if(!r){ M.setReading(lec, "Revisa la tabla: al menos dos estudios, con números enteros y eventos que no superen el total."); return; }
-    box.appendChild(forestSVG(r));
+    box.appendChild(forestSVG(r, MA.llamadas));
+    CO_FOREST.forEach(c=> guia.appendChild(el("li",null,[ el("strong",null,[c.t + ". "]), c.d(r) ])));
+    guia.hidden = !MA.llamadas;
     const i2 = r.I2*100, het = i2 < 30 ? "baja (de 0 a 40 % podría no ser importante)" : i2 < 50 ? "moderada" : i2 < 75 ? "sustancial" : "considerable";
     const cruza = r.lo <= 1 && r.hi >= 1;
-    M.setReading(lec, "El RR combinado es <strong>" + fmt(r.rr, 2) + "</strong> (IC 95 %: " + fmt(r.lo, 2) + " a " + fmt(r.hi, 2) + ") con el modelo de " + (MA.modelo === "aleatorio" ? "efectos aleatorios" : "efecto fijo") + ". " + (cruza ? "El intervalo incluye 1: el conjunto no demuestra diferencia." : "El intervalo no incluye 1: el conjunto muestra una diferencia estadísticamente significativa.") + " La heterogeneidad es " + het + ": I² = " + fmt(i2, 0) + " % (Q = " + fmt(r.Q, 2) + " con " + r.df + " grados de libertad" + (MA.modelo === "aleatorio" ? "; τ² = " + fmt(r.tau2, 3) : "") + "). Con pocos estudios, I² es impreciso; y el sesgo de publicación se explora con un gráfico de embudo, útil desde unos diez estudios.");
+    M.setReading(lec, "El RR combinado es <strong>" + fmt(r.rr, 2) + "</strong> (IC 95 %: " + fmt(r.lo, 2) + " a " + fmt(r.hi, 2) + ") con el modelo de " + (MA.modelo === "aleatorio" ? "efectos aleatorios" : "efecto fijo") + ". " + (cruza ? "El intervalo incluye 1: el conjunto no demuestra diferencia." : "El intervalo no incluye 1: el conjunto muestra una diferencia estadísticamente significativa.") + " La heterogeneidad es " + het + ": I² = " + fmt(i2, 0) + " % (Q = " + fmt(r.Q, 2) + " con " + r.df + " grados de libertad, p " + pTxt(r.pQ) + (MA.modelo === "aleatorio" ? "; τ² = " + fmt(r.tau2, 3) : "") + "). Con pocos estudios, I² es impreciso; y el sesgo de publicación se explora con un gráfico de embudo, útil desde unos diez estudios.");
   }
   pintaTabla(); calc();
+  metanalisisRed(b);
+}
+
+/* ------------------------------------------------------------ metanálisis en red (NMA) */
+/* Red ficticia para practicar: cuatro tratamientos, ensayos de dos brazos con asignación 1:1 */
+const RED = { nodos:[ { id:"P", t:"Placebo", x:0.50, y:0.52, et:"der" }, { id:"A", t:"Fármaco A", x:0.12, y:0.16, et:"arr" }, { id:"B", t:"Fármaco B", x:0.88, y:0.16, et:"arr" }, { id:"C", t:"Fármaco C", x:0.50, y:0.90, et:"aba" } ],
+  aristas:[ { a:"A", b:"P", k:5, n:1200 }, { a:"B", b:"P", k:3, n:600 }, { a:"C", b:"P", k:2, n:300 }, { a:"A", b:"B", k:1, n:200 } ], par:"A-C",
+  ind:[ ["Fármaco A frente a placebo", 0.70, 0.58, 0.85], ["Fármaco C frente a placebo", 0.85, 0.62, 1.17] ] };
+const redNodo = id=> RED.nodos.find(n=> n.id === id);
+const redNom = id=> id === "P" ? "placebo" : redNodo(id).t;
+const redPart = id=> RED.aristas.filter(e=> e.a === id || e.b === id).reduce((s,e)=> s + e.n/2, 0);
+const redArista = (u, v)=> RED.aristas.find(e=> (e.a === u && e.b === v) || (e.a === v && e.b === u));
+/* Camino más corto entre u y v sin usar la arista directa: si existe, hay evidencia indirecta */
+function redCamino(u, v){
+  const prev = { [u]:null }, cola = [u];
+  while(cola.length){ const x = cola.shift(); if(x === v) break;
+    RED.aristas.forEach(e=>{ const y = e.a === x ? e.b : e.b === x ? e.a : null; if(!y || y in prev) return; if((x === u && y === v) || (x === v && y === u)) return; prev[y] = x; cola.push(y); }); }
+  if(!(v in prev)) return null; const c = [v]; while(prev[c[0]] !== null) c.unshift(prev[c[0]]); return c;
+}
+function redEvidencia(par){ const [u, v] = par.split("-"), dir = redArista(u, v), cam = redCamino(u, v); return { u, v, dir, cam, tipo: dir && cam ? "red" : dir ? "directa" : cam ? "indirecta" : "ninguna" }; }
+const CO_RED = [
+  { t:"Nodo", d:"Cada círculo es una intervención; su área es proporcional a los participantes asignados a ella en todos los ensayos." },
+  { t:"Arista", d:"Cada línea une dos intervenciones comparadas de forma directa en al menos un ensayo; su grosor es proporcional al número de ensayos." },
+  { t:"Comparación sin arista", d:"Si dos nodos no están unidos, su comparación solo puede estimarse de forma indirecta, a través de un comparador común." }
+];
+function redSVG(){
+  const W = VW(620, 344), H = VW(380, 340), m = VW(70, 50), px = n=> m + (W - 2*m)*n.x, py = n=> 52 + (H - 96)*n.y;
+  const s = svgEl(W, H, "red-svg", "Diagrama de una red de cuatro tratamientos"), ev = redEvidencia(RED.par);
+  const maxK = Math.max(...RED.aristas.map(e=> e.k)), maxN = Math.max(...RED.nodos.map(n=> redPart(n.id)));
+  const enCamino = (e)=> ev.cam && ev.cam.some((x,i)=> i && ((ev.cam[i-1] === e.a && x === e.b) || (ev.cam[i-1] === e.b && x === e.a)));
+  RED.aristas.forEach(e=>{
+    const A = redNodo(e.a), B = redNodo(e.b), g = sv("g",{class:"nm-e" + (ev.dir === e ? " nm-dir" : "") + (enCamino(e) ? " nm-cam" : "")}, s);
+    sv("line",{x1:px(A), y1:py(A), x2:px(B), y2:py(B), "stroke-width":2 + 7*e.k/maxK}, g);
+    const mx = (px(A) + px(B))/2, my = (py(A) + py(B))/2, dx = px(B) - px(A), dy = py(B) - py(A), L = Math.hypot(dx, dy) || 1;
+    let nx = -dy/L, ny = dx/L; if(ny > 0 || (ny === 0 && nx < 0)){ nx = -nx; ny = -ny; } /* la etiqueta va del lado de arriba de la línea */
+    tx(g, mx + 18*nx, my + 18*ny + 5, e.k + (e.k === 1 ? " ensayo" : " ensayos"), "ax-s nm-lab", "middle");
+    activable(g, redNodo(e.a).t + " frente a " + redNodo(e.b).t + ": " + e.k + " ensayos");
+    bindTip(g, ()=> "<h5>" + esc(redNodo(e.a).t) + " frente a " + esc(redNodo(e.b).t) + "</h5><p>Evidencia directa: <strong>" + e.k + (e.k === 1 ? " ensayo" : " ensayos") + "</strong> con " + fmt(e.n) + " participantes.</p>");
+  });
+  if(!ev.dir){ const U = redNodo(ev.u), V = redNodo(ev.v); sv("line",{x1:px(U), y1:py(U), x2:px(V), y2:py(V), class:"nm-ind"}, s); }
+  RED.nodos.forEach(n=>{
+    const r = 12 + 22*Math.sqrt(redPart(n.id)/maxN), g = sv("g",{class:"nm-n" + (n.id === ev.u || n.id === ev.v ? " on" : "")}, s);
+    sv("circle",{cx:px(n), cy:py(n), r:r}, g);
+    tx(g, px(n), py(n) + 5, n.id, "nm-id", "middle");
+    if(n.et === "der") tx(g, px(n) + r + 8, py(n) + 5, n.t, "ax-s ax-b", "start");
+    else tx(g, px(n), n.et === "arr" ? py(n) - r - 9 : py(n) + r + 18, n.t, "ax-s ax-b", "middle");
+    activable(g, n.t + ": " + fmt(redPart(n.id)) + " participantes");
+    bindTip(g, ()=> "<h5>" + esc(n.t) + "</h5><p>" + fmt(redPart(n.id)) + " participantes asignados en " + RED.aristas.filter(e=> e.a === n.id || e.b === n.id).reduce((s2,e)=> s2 + e.k, 0) + " ensayos.</p>");
+  });
+  const tip = i=> ()=> "<h5>" + (i + 1) + ". " + CO_RED[i].t + "</h5><p>" + CO_RED[i].d + "</p>";
+  const P0 = redNodo("P"), A0 = redNodo("A");
+  const rP = 12 + 22*Math.sqrt(redPart("P")/maxN), dAx = px(P0) - px(A0), dAy = py(P0) - py(A0), LA = Math.hypot(dAx, dAy);
+  llamada(s, px(P0) - rP - 6, py(P0) + rP, 1, tip(0));
+  llamada(s, (px(A0) + px(P0))/2 - 18*dAy/LA, (py(A0) + py(P0))/2 + 18*dAx/LA, 2, tip(1));
+  if(!ev.dir){ const U = redNodo(ev.u), V = redNodo(ev.v); llamada(s, px(U) + 0.68*(px(V) - px(U)) - 18, py(U) + 0.68*(py(V) - py(U)), 3, tip(2)); }
+  return s;
+}
+/* Comparación indirecta ajustada de Bucher: log RR(A frente a C) = log RR(A frente a P) − log RR(C frente a P); las varianzas se suman */
+function bucher(f){
+  const lse = x=> (Math.log(x[3]) - Math.log(x[2]))/(2*1.96), y = Math.log(f[0][1]) - Math.log(f[1][1]), se = Math.sqrt(lse(f[0])**2 + lse(f[1])**2);
+  return { y, se, se1:lse(f[0]), se2:lse(f[1]), rr:Math.exp(y), lo:Math.exp(y - 1.96*se), hi:Math.exp(y + 1.96*se) };
+}
+function metanalisisRed(b){
+  M.sub(b, "metanalisis-red", "¿Y si hay más de dos tratamientos? El metanálisis en red", "Combina la evidencia directa y la indirecta para comparar tres o más intervenciones a la vez.");
+  b.appendChild(el("p",null,["Un metanálisis tradicional compara dos intervenciones con los ensayos que las enfrentaron entre sí: es la evidencia directa. Cuando dos tratamientos nunca se compararon, pero cada uno se comparó con un tercero, ese comparador común permite estimar su efecto relativo: es la evidencia indirecta. El metanálisis en red combina las dos para comparar tres o más intervenciones a la vez y, en teoría, gana precisión, como explican Puerto Niño y Brignardello-Petersen (2023)."]));
+  const ops = []; RED.nodos.forEach((u,i)=> RED.nodos.slice(i + 1).forEach(v=> ops.push({ id:[u.id, v.id].sort((x,y)=> x === "P" ? 1 : y === "P" ? -1 : x < y ? -1 : 1).join("-"), label:u.id === "P" || v.id === "P" ? (u.id === "P" ? v.id : u.id) + " frente a placebo" : u.id + " frente a " + v.id })));
+  ops.sort((x,y)=> (/P/.test(x.id) ? 1 : 0) - (/P/.test(y.id) ? 1 : 0) || (x.id < y.id ? -1 : 1));
+  b.appendChild(el("p",{class:"m-step-k"},["Elige una comparación y mira de dónde sale su evidencia:"]));
+  b.appendChild(M.chips(ops, RED.par, id=>{ RED.par = id; pinta(); }, "Comparación de la red"));
+  const box = el("div",{class:"chart-box"}), guia = el("ol",{class:"co-lista"}), lec = M.reading();
+  CO_RED.forEach(c=> guia.appendChild(el("li",null,[ el("strong",null,[c.t + ". "]), c.d ])));
+  b.appendChild(M.howTo("el tamaño de cada círculo es el número de participantes y el grosor de cada línea, el número de ensayos. La línea punteada marca una comparación que solo se puede estimar de forma indirecta.")); b.appendChild(box); b.appendChild(guia); b.appendChild(lec);
+  b.appendChild(el("p",{class:"muted small"},["Red ficticia, para practicar; en un artículo, el diagrama de la red suele ser la primera figura."]));
+  function pinta(){
+    box.innerHTML = ""; box.appendChild(redSVG());
+    const ev = redEvidencia(RED.par), U = redNom(ev.u), V = redNom(ev.v), via = ev.cam ? ev.cam.slice(1, -1).map(redNom).join(" y ") : "";
+    const t = {
+      directa:()=> U + " frente a " + V + " tiene solo <strong>evidencia directa</strong>: " + ev.dir.k + " ensayos. No hay otro camino en la red que las una, así que la red no agrega información a esta comparación.",
+      indirecta:()=> U + " frente a " + V + " <strong>no tiene ensayos directos</strong>: su efecto se estima solo de forma <strong>indirecta</strong>, a través de " + via + ". Es válido solo si se cumple la transitividad, y será menos preciso que cada comparación directa.",
+      red:()=> U + " frente a " + V + " tiene <strong>evidencia directa</strong> (" + ev.dir.k + (ev.dir.k === 1 ? " ensayo" : " ensayos") + ") e <strong>indirecta</strong>, a través de " + via + ". La red las combina; antes, los autores deben comprobar que las dos coinciden (coherencia).",
+      ninguna:()=> "Estas intervenciones no están conectadas en la red."
+    }[ev.tipo]();
+    M.setReading(lec, t);
+  }
+  pinta();
+
+  /* Comparación indirecta, con números */
+  b.appendChild(el("h4",{class:"mt-h"},["Una comparación indirecta, con números"]));
+  b.appendChild(el("p",null,["El método más sencillo, de Bucher y colaboradores (1997), resta los efectos de dos comparaciones con el mismo comparador en escala logarítmica y suma sus varianzas. Escribe el RR y el IC 95 % de cada comparación directa:"]));
+  const tb = el("tbody"), out = el("div",{"aria-live":"polite"}), lec2 = M.reading();
+  const t = el("table",{class:"cmp-table ma-tab nm-tab"},[ el("thead",null,[ el("tr",null,["Comparación","RR","IC 95 % inferior","IC 95 % superior"].map(x=> el("th",{scope:"col"},[x]))) ]), tb ]);
+  RED.ind.forEach((f,i)=>{
+    const tr = el("tr",null,[ el("th",{scope:"row"},[f[0]]) ]);
+    [1,2,3].forEach(j=>{ const inp = el("input",{type:"number", min:"0.01", max:"100", step:"0.01", value:String(f[j]), "aria-label":f[0] + ": " + ["RR","IC 95 % inferior","IC 95 % superior"][j - 1]});
+      inp.addEventListener("input", ()=>{ const x = numIn(inp.value); if(isFinite(x) && x > 0){ f[j] = x; inp.removeAttribute("aria-invalid"); } else inp.setAttribute("aria-invalid","true"); calc2(); });
+      tr.appendChild(el("td",{"data-label":["RR","IC inferior","IC superior"][j - 1]},[inp])); });
+    tb.appendChild(tr);
+  });
+  const filaRes = el("tr",{class:"nm-res"}); tb.appendChild(filaRes);
+  b.appendChild(el("div",{class:"table-wrap"},[t])); b.appendChild(out); b.appendChild(lec2);
+  function calc2(){
+    const f = RED.ind, ok = f.every(x=> x[2] > 0 && x[2] <= x[1] && x[1] <= x[3]);
+    filaRes.innerHTML = ""; out.innerHTML = "";
+    if(!ok){ filaRes.appendChild(el("td",{colspan:"4"},["Revisa los valores: el RR debe quedar entre los dos límites del intervalo."])); M.setReading(lec2, "Ajusta los valores para ver la comparación indirecta."); return; }
+    const r = bucher(f);
+    [ "Fármaco A frente a Fármaco C (indirecta)", fmt(r.rr, 2), fmt(r.lo, 2), fmt(r.hi, 2) ].forEach((x,i)=> filaRes.appendChild(el(i ? "td" : "th", i ? {"data-label":["RR","IC inferior","IC superior"][i - 1]} : {scope:"row"},[ el("strong",null,[x]) ])));
+    out.appendChild(fxLinea("ln RR<sub>A–C</sub> = ln " + fmt(f[0][1], 2) + " − ln " + fmt(f[1][1], 2) + " = " + fmt(r.y, 3) + " → RR = " + fmt(r.rr, 2)));
+    out.appendChild(fxLinea("EE = √(" + fmt(r.se1, 3) + "² + " + fmt(r.se2, 3) + "²) = " + fmt(r.se, 3) + " → IC 95 % = e<sup>" + fmt(r.y, 3) + " ± 1,96 · " + fmt(r.se, 3) + "</sup> = " + fmt(r.lo, 2) + " a " + fmt(r.hi, 2)));
+    out.appendChild(el("p",{class:"muted small"},["El error estándar (EE) de cada comparación se obtiene de su intervalo: (ln superior − ln inferior) / (2 · 1,96)."]));
+    const ancho = x=> Math.log(x[3]/x[2]), mas = Math.log(r.hi/r.lo)/Math.max(ancho(f[0]), ancho(f[1]));
+    M.setReading(lec2, "La comparación indirecta da un RR de <strong>" + fmt(r.rr, 2) + "</strong> (IC 95 %: " + fmt(r.lo, 2) + " a " + fmt(r.hi, 2) + ")" + (r.lo <= 1 && r.hi >= 1 ? ", un intervalo que incluye 1" : "") + ". Su intervalo es " + fmt(mas, 1) + " veces más ancho, en escala logarítmica, que el más ancho de las dos comparaciones directas: la evidencia indirecta es menos precisa. Además, solo es válida si los ensayos de las dos comparaciones se parecen en lo que modifica el efecto (transitividad).");
+  }
+  calc2();
+
+  /* Cómo leer un metanálisis en red */
+  b.appendChild(el("h4",{class:"mt-h"},["Cinco preguntas para leer un metanálisis en red"]));
+  b.appendChild(el("ol",{class:"nm-pasos"}, [
+    ["¿Cómo es la red?", "Mira el diagrama: qué intervenciones incluye, si está el tratamiento estándar y qué comparaciones tienen evidencia directa, indirecta o ambas. Una red confiable incluye todas las intervenciones relevantes."],
+    ["¿Se cumplen los supuestos?", "Transitividad: los ensayos de las distintas comparaciones se parecen en los factores que modifican el efecto. Coherencia: la evidencia directa y la indirecta coinciden. Confía más si los autores los evaluaron, mejor aún comparación por comparación."],
+    ["¿Qué tan grande es el efecto?", "Como en cualquier metanálisis, lee la estimación y su intervalo para la comparación que te interesa, en términos relativos (RR, OR) y absolutos (diferencia de riesgos); en desenlaces continuos, la diferencia de medias."],
+    ["¿Qué dice el ranking, y qué no?", "Muchas redes ordenan los tratamientos con probabilidades, puntajes p o SUCRA. El orden no tiene en cuenta cuánto difieren los efectos ni la certeza de la evidencia: no decidas solo con él."],
+    ["¿Qué tanta certeza hay?", "Una red confiable califica la certeza de cada comparación, por ejemplo con GRADE (de alta a muy baja). Un tratamiento puede quedar primero en el ranking con certeza baja."]
+  ].map(x=> el("li",null,[ el("strong",null,[x[0] + " "]), x[1] ]))));
+  b.appendChild(el("p",null,["Para aplicarlo a tu paciente, suma a lo anterior si la red responde los desenlaces que importan, si sus estudios se parecen a tu contexto y el balance entre beneficios y daños, los valores y preferencias, los recursos y la factibilidad. El artículo de referencia lo ilustra con una red de 34 estudios sobre terapias mínimamente invasivas para la obstrucción prostática benigna, donde ningún ensayo comparaba esas terapias entre sí."]));
+  b.appendChild(M.sourceLine("Fuentes: Puerto Niño y Brignardello-Petersen (2023), cómo leer un metanálisis en red; Bucher y colaboradores (1997), comparación indirecta ajustada. Red y valores ficticios, para practicar."));
 }
 
 /* ============================================================ RUTA R1: GUÍAS DE PRÁCTICA CLÍNICA Y COSTO-EFECTIVIDAD */
