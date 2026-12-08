@@ -83,7 +83,7 @@ const SECCIONES = [
   { id:"pregunta", part:"I", toc:"¿Cómo se formula la pregunta?", title:"¿Cómo se convierte una duda clínica en pregunta, título y objetivos?", sub:"Constructor de la pregunta PICO, de frecuencia o PCC", open:false },
   { id:"finer", part:"I", toc:"¿Tu pregunta está lista?", title:"Evalúa tu pregunta con FINER", sub:"Factible, interesante, novedosa, ética y relevante: una lista de verificación, sin puntaje", open:false, subs:[{id:"finer-criterios",label:"Los cinco criterios"},{id:"finer-evaluador",label:"Evalúa tu pregunta"}] },
   { id:"diseno", part:"I", toc:"¿Qué diseño tiene el estudio?", title:"¿Qué diseño tiene el estudio que lees?", sub:"Árbol de decisión, guía de reporte, herramienta de evaluación y lectura asistida por IA", open:false, subs:[{id:"diseno-arbol",label:"Árbol de decisión"},{id:"diseno-selector",label:"Guía y herramienta por diseño"},{id:"diseno-ficha",label:"Ficha de lectura crítica"},{id:"diseno-ia",label:"Lectura crítica asistida por IA"}] },
-  { id:"muestra", part:"I", toc:"¿Cuántos participantes?", title:"¿Cuántos participantes necesitas?", sub:"Calculadoras del Excel, tipos de muestreo y casos especiales", open:false, subs:[{id:"muestra-calculadora",label:"Calculadora"},{id:"muestra-formula",label:"La fórmula, paso a paso"},{id:"muestra-curva",label:"¿Cómo cambia la muestra?"},{id:"muestra-tipos",label:"Según el tipo de muestreo"}] },
+  { id:"muestra", part:"I", toc:"¿Cuántos participantes?", title:"¿Cuántos participantes necesitas?", sub:"Tabla de cálculo del Excel, tipos de muestreo y casos especiales", open:false, subs:[{id:"muestra-calculadora",label:"Tabla de cálculo"},{id:"muestra-formula",label:"La fórmula, paso a paso"},{id:"muestra-tipos",label:"Según el tipo de muestreo"}] },
   { id:"variables", part:"I", toc:"¿Qué variables mides?", title:"¿Qué variables vas a medir y cómo se describen?", sub:"Tipo de variable, escala y estadística descriptiva en Excel", open:false, subs:[{id:"variables-tipo",label:"Tipo de variable"},{id:"variables-excel",label:"Estadística descriptiva en Excel"}] },
   { id:"protocolo", part:"I", toc:"¿Qué debe tener tu protocolo?", title:"¿Qué debe tener tu protocolo de investigación?", sub:"Lista de Proyecto I y categoría de riesgo ético", open:false, subs:[{id:"protocolo-riesgo",label:"Categoría de riesgo"}] },
   { id:"efecto", part:"II", toc:"¿Qué tan grande es el efecto?", title:"¿Qué tan grande y qué tan preciso es el efecto?", sub:"Riesgos, RR, OR, reducción absoluta y NNT", open:false },
@@ -201,103 +201,38 @@ function calcular(hoja, v){
 const nEnt = n=> Math.ceil(n - 1e-9);
 const nDe = (hoja, v)=> calcular(hoja, v).n;
 
-/* Estado de las calculadoras: se conserva cuando el documento se redibuja al cruzar el ancho del celular */
-const MS = { obj:"frecuencia", marco:true, vals:{} };
-MU.calculadoras.forEach(h=>{ MS.vals[h.hoja] = {}; h.p.forEach(p=> MS.vals[h.hoja][p.k] = p.v); });
+/* Estado de la tabla de cálculo de cada hoja: se conserva cuando el documento se redibuja al cruzar el ancho del celular */
+const MS = { obj:"frecuencia", marco:true, hojas:{} };
 const hojaActual = ()=> MU.calculadoras.find(h=> h.objetivo === MS.obj && (h.marco === undefined || h.marco === MS.marco));
 const esComparacion = h=> h.objetivo.indexOf("dos") === 0;
 
-/* Eje de la curva: qué parámetro se mueve y cómo se rotula */
+/* Parámetro que más pesa en cada objetivo: con él se escribe la lectura */
 const pp = x=> fmt(x*100, Math.abs(x*100 - Math.round(x*100)) > 1e-6 ? 1 : 0);
-function ejeCurva(h){
-  if(h.objetivo === "frecuencia") return { k:"d", t:"Precisión (puntos porcentuales)", lab:x=> pp(x) + " pp", largo:x=> "una precisión de ±" + pp(x) + " puntos porcentuales" };
-  if(h.objetivo === "promedio") return { k:"d", t:"Precisión (unidades de la medida)", lab:x=> fN(x), largo:x=> "una precisión de ±" + fN(x) + " unidades" };
-  if(h.objetivo === "dosFrecuencias") return { k:"dp", t:"Diferencia entre las prevalencias (puntos porcentuales)", lab:x=> pp(x) + " pp", largo:x=> "una diferencia de " + pp(x) + " puntos porcentuales" };
-  return { k:"dif", t:"Diferencia entre los promedios (unidades)", lab:x=> fN(x), largo:x=> "una diferencia de " + fN(x) + " unidades" };
+function ejeMuestra(h){
+  if(h.objetivo === "frecuencia") return { k:"d", largo:x=> "una precisión de ±" + pp(x) + " puntos porcentuales" };
+  if(h.objetivo === "promedio") return { k:"d", largo:x=> "una precisión de ±" + fN(x) + " unidades" };
+  if(h.objetivo === "dosFrecuencias") return { k:"dp", largo:x=> "una diferencia de " + pp(x) + " puntos porcentuales" };
+  return { k:"dif", largo:x=> "una diferencia de " + fN(x) + " unidades" };
 }
 /* n en función de x, conservando el resto de los valores */
 function nEnX(h, v, x){
   const w = Object.assign({}, v);
-  if(h.objetivo === "dosFrecuencias"){ const sg = v.p1 >= v.p2 ? -1 : 1; w.p2 = v.p1 + sg*x; } else w[ejeCurva(h).k] = x;
+  if(h.objetivo === "dosFrecuencias"){ const sg = v.p1 >= v.p2 ? -1 : 1; w.p2 = v.p1 + sg*x; } else w[ejeMuestra(h).k] = x;
   return nDe(h.hoja, w);
 }
-function xActual(h, v){ return h.objetivo === "dosFrecuencias" ? Math.abs(v.p1 - v.p2) : v[ejeCurva(h).k]; }
-function rangoX(h, v){
-  const x = xActual(h, v); let x1 = x*2.5;
-  if(h.objetivo === "frecuencia") x1 = Math.min(x1, 0.5);
-  if(h.objetivo === "dosFrecuencias"){ const lim = v.p1 >= v.p2 ? v.p1 - 0.005 : 0.995 - v.p1; x1 = Math.min(x1, lim); }
-  return [x*0.5, Math.max(x1, x*1.05)];
-}
-
-/* Curva: n según la precisión o la diferencia, con el punto actual y, si se conoce N, la referencia sin N */
-function curvaSVG(h, v, story){
-  const W = story ? VW(560, 340) : VW(780, 344), H = story ? VW(330, 300) : VW(330, 290);
-  const L = VW(66, 52), R = VW(22, 14), T = 44, B = VW(58, 56), E = ejeCurva(h);
-  const [x0, x1] = rangoX(h, v), xc = xActual(h, v), K = 60;
-  const pts = [], ref = [], sinN = h.marco === true ? (h.hoja === "CAFI" ? "CAIN" : "NUIN") : null;
-  for(let i=0;i<=K;i++){ const x = x0 + (x1 - x0)*i/K; pts.push([x, nEnX(h, v, x)]); if(sinN) ref.push([x, nEnX(HOJA[sinN], v, x)]); }
-  const ymax = M.niceMax(Math.max(...pts.map(p=> p[1]), ...ref.map(p=> p[1])));
-  const sx = x=> L + (W - L - R)*(x - x0)/(x1 - x0), sy = y=> T + (H - T - B)*(1 - y/ymax);
-  const s = svgEl(W, H, "curva-svg" + (story ? " story-svg" : ""), "Tamaño de la muestra según " + E.t.toLowerCase());
-  M.ticks(ymax).forEach(t=>{ sv("line",{x1:L, x2:W-R, y1:sy(t), y2:sy(t), class:"grid-l"}, s); tx(s, L-8, sy(t)+4, fmt(t), "ax-s", "end"); });
-  const nx = MOB() ? 3 : 5;
-  for(let i=0;i<=nx;i++){ const x = x0 + (x1-x0)*i/nx; tx(s, sx(x), H-B+20, E.lab(x), "ax-s", i === nx ? "end" : i === 0 && MOB() ? "start" : "middle"); }
-  tx(s, (L + W - R)/2, H - 10, E.t, "ax-s ax-b", "middle");
-  tx(s, 4, 16, esComparacion(h) ? "n por grupo" : "n (participantes)", "ax-s ax-b", "start");
-  sv("line",{x1:L, x2:W-R, y1:sy(0), y2:sy(0), class:"axis-l"}, s);
-  const path = a=> a.map((p,i)=> (i ? "L" : "M") + sx(p[0]).toFixed(1) + " " + sy(p[1]).toFixed(1)).join(" ");
-  if(sinN){ sv("path",{d:path(ref), class:"curva-ref"}, s); const q = ref[Math.round(K*0.55)]; tx(s, sx(q[0]), sy(q[1]) - 10, "Si no se conociera N", "ax-s ax-muted", "start"); }
-  sv("path",{d:path(pts), class:"curva-l"}, s);
-  const marcas = MOB() ? 6 : 8;
-  for(let i=0;i<=marcas;i++){
-    const x = x0 + (x1-x0)*i/marcas, n = nEnX(h, v, x), g = sv("g",{class:"curva-pt"}, s);
-    sv("circle",{cx:sx(x), cy:sy(n), r:6}, g);
-    activable(g, E.lab(x) + ": n = " + fmt(nEnt(n)));
-    bindTip(g, ()=> "<h5>" + esc(E.lab(x)) + "</h5><p>n = <strong>" + fmt(nEnt(n)) + "</strong>" + (esComparacion(h) ? " por grupo" : "") + "</p>" + (sinN ? "<p>Sin conocer N: " + fmt(nEnt(nEnX(HOJA[sinN], v, x))) + "</p>" : ""));
-  }
-  const nc = nDe(h.hoja, v), cx = sx(xc), cy = sy(nc);
-  sv("line",{x1:cx, x2:cx, y1:cy, y2:sy(0), class:"curva-guia"}, s);
-  sv("circle",{cx:cx, cy:cy, r:8, class:"curva-cur"}, s);
-  const izq = cx > W*0.6;
-  tx(s, cx + (izq ? -14 : 14), cy - 12, "n = " + fmt(nEnt(nc)), "ax-t ax-b curva-lab", izq ? "end" : "start");
-  return s;
-}
-function lecturaCurva(h, v){
-  const E = ejeCurva(h), x = xActual(h, v), n = nEnt(nDe(h.hoja, v));
+function xActual(h, v){ return h.objetivo === "dosFrecuencias" ? Math.abs(v.p1 - v.p2) : v[ejeMuestra(h).k]; }
+function lecturaMuestra(h, v){
+  const E = ejeMuestra(h), x = xActual(h, v), n = nEnt(nDe(h.hoja, v));
   if(!esComparacion(h)){
     const nMas = nEnt(nEnX(h, v, x*1.5)), nMenos = nEnt(nEnX(h, v, x*0.5)), r = nMenos/n;
     let t = "Con " + E.largo(x) + " necesitas <strong>" + fmt(n) + "</strong> participantes. Si aceptas " + E.largo(x*1.5) + ", bastan " + fmt(nMas) + "; si exiges " + E.largo(x*0.5) + ", necesitas " + fmt(nMenos) + ": " + fmt(r, 1) + " veces más.";
     if(h.marco === true){ const ninf = nEnt(nDe(h.hoja === "CAFI" ? "CAIN" : "NUIN", v)), ah = 1 - n/ninf; t += " Como conoces el tamaño de la población (N = " + fmt(v.N) + "), la muestra es " + (ah >= 0.005 ? fmt(ah*100, 1) + " % menor que" : "prácticamente igual a") + " la que pedirías si no lo conocieras (" + fmt(ninf) + ")."; }
-    return t + " La curva cae rápido al principio: la precisión es lo que más encarece un estudio.";
+    return t + " La precisión es lo que más encarece un estudio.";
   }
   const nMitad = nEnt(nEnX(h, v, x*0.5));
   return "Para detectar " + E.largo(x) + " con un poder de " + pct(1 - v.beta, 0) + " necesitas <strong>" + fmt(n) + " por grupo</strong> (" + fmt(2*n) + " en total). Si la diferencia real fuera la mitad, necesitarías " + fmt(nMitad) + " por grupo, unas " + fmt(nMitad/n, 1) + " veces más. Las diferencias pequeñas exigen muestras grandes.";
 }
 
-/* Campo numérico (con deslizador cuando el rango es acotado). Los porcentajes se escriben en %. */
-function campo(h, par, onChange){
-  const enPct = par.tipo === "pct" || par.tipo === "prop", k = enPct ? 100 : 1, id = "m-" + h.hoja + "-" + par.k;
-  const red = x=> Math.round(x*1e6)/1e6, val = ()=> MS.vals[h.hoja][par.k];
-  const inp = el("input",{ type:"number", id:id, inputmode:"decimal", min:red(par.min*k), max:red(par.max*k), step:red(par.step*k), value:red(val()*k) });
-  const rng = enPct ? el("input",{ type:"range", min:red(par.min*k), max:red(par.max*k), step:red(par.step*k), value:red(val()*k), "aria-label":par.l + " (deslizador)" }) : null;
-  const err = el("span",{class:"m-err", role:"status"});
-  const usar = (txt, origen)=>{
-    const x = parseFloat(String(txt).replace(",", "."));
-    if(!isFinite(x) || x < par.min*k - 1e-9 || x > par.max*k + 1e-9){ err.textContent = "Escribe un valor entre " + fmt(par.min*k, par.tipo === "dec" ? 3 : enPct && par.min*k % 1 ? 1 : 0) + " y " + fmt(par.max*k, 0) + (enPct ? " %" : "") + "."; inp.setAttribute("aria-invalid","true"); return; }
-    err.textContent = ""; inp.removeAttribute("aria-invalid");
-    MS.vals[h.hoja][par.k] = par.tipo === "entero" ? Math.round(x) : x/k;
-    if(origen !== inp) inp.value = red(x);
-    if(rng && origen !== rng) rng.value = red(x);
-    onChange();
-  };
-  inp.addEventListener("input", ()=> usar(inp.value, inp));
-  if(rng) rng.addEventListener("input", ()=> usar(rng.value, rng));
-  return el("div",{class:"m-field"},[
-    el("label",{for:id},[ el("span",{class:"m-sym"},[par.s]), " " + par.l ]),
-    el("div",{class:"m-ctrl"},[ rng, el("span",{class:"m-num"},[ inp, enPct ? el("span",{class:"m-unit"},["%"]) : null ]) ]),
-    err
-  ]);
-}
 /* Notación con subíndices y superíndices reales (el texto viene de calcular(), no del usuario, y se escapa igual) */
 function mathHTML(s){
   return esc(s).replace(/Z₁₋α\/₂/g, "<i>Z</i><sub>1−α/2</sub>").replace(/Z₁₋β/g, "<i>Z</i><sub>1−β</sub>")
@@ -307,48 +242,72 @@ function mathHTML(s){
 }
 function fraccion(num, den){ return el("div",{class:"fx", role:"math", "aria-label":"n igual a " + num + " dividido por " + den},[ el("span",{class:"fx-lhs"},["n ="]), el("span",{class:"frac"},[ el("span",{class:"fx-num", html:mathHTML(num)}), el("span",{class:"fx-den", html:mathHTML(den)}) ]) ]); }
 
+/* Qué va en la tabla de cada hoja: parámetros fijos, filas y columnas (con sus valores de partida) y la celda elegida al abrir.
+   La celda elegida al abrir reproduce el ejemplo del Excel. */
+const TAB_HOJA = {
+  CAFI:{ par:["alfa","N"], fila:["p", [0.10, 0.20, 0.30, 0.50]], col:["d", [0.02, 0.03, 0.05, 0.10]], sel:[3, 2] },
+  CAIN:{ par:["alfa"], fila:["p", [0.10, 0.20, 0.30, 0.50]], col:["d", [0.02, 0.03, 0.05, 0.10]], sel:[3, 2] },
+  NUFI:{ par:["alfa","N"], fila:["s", [0.5, 1.1, 2, 3]], col:["dn", [0.05, 0.11, 0.2, 0.5]], sel:[1, 1] },
+  NUIN:{ par:["alfa"], fila:["s", [1, 2.6, 5, 10]], col:["dn", [0.1, 0.26, 0.5, 1]], sel:[1, 1] },
+  COCA:{ par:["alfa","p1"], fila:["p2", [0.10, 0.20, 0.30, 0.40]], col:["poder", [0.80, 0.85, 0.90, 0.95]], sel:[0, 0] },
+  CONU:{ par:["alfa","v1","v2"], fila:["dif", [1, 2.5, 4, 5]], col:["poder", [0.80, 0.85, 0.90, 0.95]], sel:[1, 0] }
+};
+function estadoHoja(h){
+  if(!MS.hojas[h.hoja]){
+    const T = TAB_HOJA[h.hoja], v = {}; h.p.forEach(p=> v[p.k] = p.v);
+    MS.hojas[h.hoja] = { v:v, filas:T.fila[1].slice(), cols:T.col[1].slice(), sel:T.sel.slice() };
+  }
+  return MS.hojas[h.hoja];
+}
+/* Valores completos de una celda: los parámetros fijos más el valor de su fila y el de su columna */
+function valoresCelda(h, E, fv, cv){
+  const T = TAB_HOJA[h.hoja], w = Object.assign({}, E.v), fa = AXM[T.fila[0]], ca = AXM[T.col[0]];
+  w[fa.k] = fa.tr ? fa.tr(fv) : fv; w[ca.k] = ca.tr ? ca.tr(cv) : cv;
+  return w;
+}
+
 function muestra(){
   const b = $("muestra");
-  b.appendChild(el("p",null,["Estas calculadoras reproducen las seis hojas del libro de Excel de muestreo, con las mismas fórmulas y los mismos valores de ejemplo, para que no tengas que abrir el archivo. Elige qué quieres hacer, escribe tus valores y mira cómo se arma el resultado."]));
+  b.appendChild(el("p",null,["Esta tabla de cálculo reproduce las seis hojas del libro de Excel de muestreo, con las mismas fórmulas y los mismos valores de ejemplo, para que no tengas que abrir el archivo. Cada hoja tiene una sigla de cuatro letras para recordarla: las dos primeras dicen qué variable mides o si comparas dos grupos, y las dos últimas, si conoces el tamaño de la población."]));
+  b.appendChild(M.tabla(["Hoja","Se lee","Úsala para"], MU.calculadoras.map(h=> [ el("strong",null,[h.hoja]), h.nombre, MU.objetivos.find(o=> o.id === h.objetivo).t + (h.marco === true ? ", si conoces N" : h.marco === false ? ", si no conoces N" : "") ]), "m-siglas"));
+  b.appendChild(el("p",{class:"muted small"},["CA: variable categórica. NU: variable numérica. FI: población finita o conocida. IN: población infinita o desconocida. CO: comparación de dos grupos (COCA, de una variable categórica; CONU, de una numérica)."]));
   b.appendChild(el("p",{class:"link-row"},[
     el("a",{href:MU.excel, target:"_blank", rel:"noopener", class:"btn"},["Abrir el Excel original"]), " ",
     el("a",{href:MU.video, target:"_blank", rel:"noopener", class:"btn"},["Video: " + MU.videoTitulo]), " ",
     el("a",{href:MU.mapa, target:"_blank", rel:"noopener", class:"btn"},["Mapa mental de muestreo"])
   ]));
-  M.sub(b, "muestra-calculadora", "Calculadora", "Tres pasos: qué quieres hacer, si conoces el tamaño de la población y tus valores.");
+  M.sub(b, "muestra-calculadora", "Tabla de cálculo", "Elige qué quieres hacer y si conoces la población; luego cambia los valores y toca una celda para ver su resultado.");
   const objRow = el("div",{class:"m-step"},[ el("p",{class:"m-step-k"},["1. ¿Qué quieres hacer?"]), M.chips(MU.objetivos.map(o=> ({ id:o.id, label:o.t })), MS.obj, id=>{ MS.obj = id; arma(); }, "Objetivo del cálculo") ]);
-  const objDesc = el("p",{class:"muted m-desc"}), marcoBox = el("div",{class:"m-step"});
-  const grid = el("div",{class:"m-grid"}), inputs = el("div",{class:"m-inputs"}), out = el("div",{class:"m-out", "aria-live":"polite"});
-  grid.appendChild(inputs); grid.appendChild(out);
-  b.appendChild(objRow); b.appendChild(objDesc); b.appendChild(marcoBox); b.appendChild(grid);
-  M.sub(b, "muestra-formula", "La fórmula, paso a paso", "Las mismas filas que el Excel: los valores que escribes, los intermedios y la fórmula con tus números.");
+  const objDesc = el("p",{class:"muted m-desc"}), marcoBox = el("div",{class:"m-step"}), paso3 = el("div",{class:"m-step"});
+  const grid = el("div",{class:"m-grid tc-grid"}), zona = el("div",{class:"m-inputs"}), out = el("div",{class:"m-out", "aria-live":"polite"}), lec = M.reading();
+  grid.appendChild(zona); grid.appendChild(out);
+  [objRow, objDesc, marcoBox, paso3, grid, lec].forEach(n=> b.appendChild(n));
+  M.sub(b, "muestra-formula", "La fórmula, paso a paso", "Las mismas filas que el Excel, con los valores de la celda que elegiste.");
   const fx = el("div",{class:"m-formula"}); b.appendChild(fx);
-  M.sub(b, "muestra-curva", "¿Cómo cambia la muestra?", "La curva muestra el tamaño de la muestra al mover el parámetro que más pesa; el punto grande es tu cálculo.");
-  const how = el("div"), box = el("div",{class:"chart-box curva-box"}), lec = M.reading();
-  b.appendChild(how); b.appendChild(box); b.appendChild(lec);
   b.appendChild(M.sourceLine("Fuente: libro Muestreo.xlsx del autor (hojas CAFI, CAIN, NUFI, NUIN, COCA y CONU). El resultado se redondea al entero superior, como es convención al calcular tamaños de muestra."));
 
-  function actualiza(){
-    const h = hojaActual(), v = MS.vals[h.hoja], r = calcular(h.hoja, v);
-    out.innerHTML = "";
-    if(!isFinite(r.n) || r.n <= 0){ out.appendChild(el("p",{class:"m-err"},["Con estos valores no se puede calcular: revisa que la precisión o la diferencia no sean cero."])); fx.innerHTML = ""; box.innerHTML = ""; M.setReading(lec, "Ajusta los valores para ver la curva."); return; }
-    const n = nEnt(r.n);
+  function muestraCelda(h, E, fv, cv){
+    out.innerHTML = ""; fx.innerHTML = "";
+    const w = isFinite(fv) && isFinite(cv) ? valoresCelda(h, E, fv, cv) : null, r = w ? calcular(h.hoja, w) : null;
+    if(!r || !isFinite(r.n) || r.n <= 0){
+      out.appendChild(el("p",{class:"m-err"},[ h.objetivo === "dosFrecuencias" ? "Con estos valores no se puede calcular: las dos prevalencias deben ser distintas." : "Con estos valores no se puede calcular: revisa los encabezados de la fila y la columna elegidas." ]));
+      leeR(lec, "Elige una celda con un número para ver qué significa."); return;
+    }
+    const n = nEnt(r.n), sig = h.hoja + " (" + h.nombre.toLowerCase() + ")";
     out.appendChild(el("div",{class:"m-res"},[
       el("span",{class:"m-res-k"},[r.grupos ? "Tamaño de cada grupo" : "Tamaño de la muestra"]),
       el("strong",{class:"m-res-n"},["n = " + fmt(n)]),
       el("span",{class:"m-res-d"},[ r.grupos ? "participantes por grupo; " + fmt(2*n) + " en total." : "participantes." ]),
-      el("span",{class:"m-res-d muted"},["Valor exacto: " + fmt(r.n, 2) + ", redondeado hacia arriba. Hoja " + h.hoja + " del Excel."])
+      el("span",{class:"m-res-d muted"},["Valor exacto: " + fmt(r.n, 2) + ", redondeado hacia arriba. Hoja " + sig + " del Excel."])
     ]));
-    fx.innerHTML = "";
-    fx.appendChild(el("p",{class:"m-formula-k"},["Hoja " + h.hoja + ": " + h.t.charAt(0).toLowerCase() + h.t.slice(1) + "."]));
+    fx.appendChild(el("p",{class:"m-formula-k"},["Hoja " + sig + ": " + h.t.charAt(0).toLowerCase() + h.t.slice(1) + "."]));
     fx.appendChild(fraccion(r.gen[0], r.gen[1]));
-    const fila = p=> [p.s, p.l, p.tipo === "pct" ? pct(v[p.k], 0) : p.tipo === "prop" ? pct(v[p.k], 1) + " (" + fmt(v[p.k], 3) + ")" : p.tipo === "entero" ? fmt(v[p.k]) : fN(v[p.k])];
+    const fila = p=> [p.s, p.l, p.tipo === "pct" ? pct(w[p.k], 0) : p.tipo === "prop" ? pct(w[p.k], 1) + " (" + fmt(w[p.k], 3) + ")" : p.tipo === "entero" ? fmt(w[p.k]) : fN(w[p.k])];
     fx.appendChild(M.tabla(["Símbolo","Qué es","Valor"], h.p.map(fila).concat(r.pasos.map(p=> [p.s, p.l, p.t])), "m-tab"));
-    fx.appendChild(el("p",{class:"m-formula-k"},["Con tus números:"]));
+    fx.appendChild(el("p",{class:"m-formula-k"},["Con los números de la celda:"]));
     fx.appendChild(fraccion(r.sus[0], r.sus[1]));
     fx.appendChild(el("p",{class:"m-formula-res"},["n = " + fmt(r.n, 2) + " → " + fmt(n) + (r.grupos ? " por grupo" : "")]));
-    box.innerHTML = ""; box.appendChild(curvaSVG(h, v));
-    M.setReading(lec, lecturaCurva(h, v));
+    leeR(lec, lecturaMuestra(h, w));
   }
   function arma(){
     const O = MU.objetivos.find(o=> o.id === MS.obj); objDesc.textContent = O.d;
@@ -357,21 +316,29 @@ function muestra(){
       marcoBox.appendChild(el("p",{class:"m-step-k"},["2. ¿Conoces el tamaño de la población (marco muestral)?"]));
       marcoBox.appendChild(M.chips([{id:"si", label:"Sí, lo conozco"},{id:"no", label:"No, o es muy grande"}], MS.marco ? "si" : "no", id=>{ MS.marco = id === "si"; arma(); }, "Marco muestral"));
     } else marcoBox.appendChild(el("p",{class:"m-step-k"},["2. Son dos grupos: la fórmula incluye el poder estadístico (1 − β)."]));
-    const h = hojaActual();
-    inputs.innerHTML = "";
-    inputs.appendChild(el("p",{class:"m-step-k"},["3. Tus valores (ejemplo de la hoja " + h.hoja + ")"]));
-    h.p.forEach(p=> inputs.appendChild(campo(h, p, actualiza)));
-    const reset = el("button",{type:"button", class:"btn"},["Volver a los valores del Excel"]);
-    reset.addEventListener("click", ()=>{ h.p.forEach(p=> MS.vals[h.hoja][p.k] = p.v); arma(); });
-    inputs.appendChild(reset);
-    how.innerHTML = ""; how.appendChild(M.howTo("el eje horizontal es " + ejeCurva(h).t.toLowerCase() + " y el vertical, el número de participantes" + (esComparacion(h) ? " por grupo" : "") + ". Pasa el cursor o toca los puntos para ver cada valor."));
-    actualiza();
+    const h = hojaActual(), E = estadoHoja(h), T = TAB_HOJA[h.hoja];
+    paso3.innerHTML = ""; paso3.appendChild(el("p",{class:"m-step-k"},["3. Hoja " + h.hoja + ": " + h.nombre.toLowerCase() + ". Cambia los valores y toca una celda."]));
+    zona.innerHTML = "";
+    const tc = tablaCalc({
+      id:"m-" + h.hoja,
+      pars: T.par.map(k=> ({ ax:AXM[k], get:()=> E.v[k], set:x=>{ E.v[k] = x; } })),
+      fila:{ ax:AXM[T.fila[0]], vals:E.filas }, col:{ ax:AXM[T.col[0]], vals:E.cols }, sel:E.sel,
+      valor:(fv, cv)=>{ const n = nDe(h.hoja, valoresCelda(h, E, fv, cv)); return isFinite(n) && n > 0 ? nEnt(n) : NaN; },
+      texto:x=> fmt(x),
+      aria:(fv, cv, x)=> AXM[T.fila[0]].t + " " + AXM[T.fila[0]].ver(fv) + ", " + AXM[T.col[0]].t.toLowerCase() + " " + AXM[T.col[0]].ver(cv) + ": n = " + fmt(x) + (esComparacion(h) ? " por grupo" : ""),
+      caption:(esComparacion(h) ? "Participantes por grupo" : "Participantes necesarios") + " según " + AXM[T.fila[0]].t.toLowerCase() + " (filas) y " + AXM[T.col[0]].t.toLowerCase() + " (columnas). Más oscuro: más participantes. Escribe otros valores en los encabezados; el botón i de cada uno explica qué es y da un ejemplo.",
+      elige:(fv, cv)=> muestraCelda(h, E, fv, cv)
+    });
+    zona.appendChild(tc.nodo);
+    const reset = el("button",{type:"button", class:"btn btn-sm tc-reset"},["Volver a los valores del Excel"]);
+    reset.addEventListener("click", ()=>{ delete MS.hojas[h.hoja]; arma(); });
+    zona.appendChild(reset);
   }
   arma();
   muestraTipos(b);
 }
 
-/* ============================================================ TABLA DE SENSIBILIDAD Y TIPOS DE MUESTREO */
+/* ============================================================ TIPOS DE MUESTREO */
 const CONF = [0.80, 0.85, 0.90, 0.95, 0.98, 0.99, 0.999];
 const zDe = c=> normInv(1 - (1 - c)/2);
 const confTxt = c=> fmt(c*100, c > 0.99 ? 1 : 0) + " %";
@@ -408,52 +375,174 @@ function campoS(o){
 const resBox = (k, n, ds)=> el("div",{class:"m-res"},[ el("span",{class:"m-res-k"},[k]), el("strong",{class:"m-res-n"},[n]) ].concat(ds.filter(Boolean).map(d=> el("span",{class:"m-res-d"},[d]))));
 const fxLinea = html=> el("p",{class:"mt-fx", html:html});
 
-/* Tabla de sensibilidad: personas necesarias para estimar una prevalencia. Filas: prevalencia esperada; columnas: precisión.
-   Los encabezados se editan. st = { conf, N, ps:[...], ds:[...] }. Con ctrl = false, la confianza y N vienen de otro formulario. */
-function tablaSens(st, pref, ctrl){
-  const wrap = el("div",{class:"sens"});
-  if(ctrl !== false){
-    wrap.appendChild(el("div",{class:"sens-ctrl"},[
-      campoS({ id:pref + "-conf", l:"Nivel de confianza", ops:CONF.map(c=> [c, confTxt(c)]), v:st.conf, cambia:v=>{ st.conf = +v; pinta(); } }),
-      campoN({ id:pref + "-N", l:"Tamaño de la población (N)", v:st.N, min:10, max:1e8, step:1, vacio:true, ph:"Opcional", cambia:x=>{ st.N = x ? Math.round(x) : null; pinta(); } })
-    ]));
+/* ============================================================ TABLA DE CÁLCULO
+   Los parámetros fijos y los encabezados de filas y columnas se editan; cada celda es un resultado. Al tocar una celda se
+   muestran su resultado, su fórmula y su lectura. Cada valor editable tiene un botón ⓘ con su explicación y un ejemplo. */
+const rd = x=> String(Math.round(x*1e4)/1e4);
+const citaTip = t=> String(t).replace(/\[(\d+)\]/g, "<a href='#sec-fuentes-metodo' data-ir='fuentes-metodo'>[$1]</a>");
+function fichaI(ax){
+  const b = el("button",{type:"button", class:"tc-i", "aria-label":"Qué es: " + ax.t.toLowerCase() + ", con un ejemplo"},["i"]);
+  bindTip(b, ()=> "<h5>" + (ax.s ? esc(ax.s) + " · " : "") + esc(ax.t) + "</h5><p>" + citaTip(ax.ayuda) + "</p>" + (ax.ej ? "<p><b>Ejemplo:</b> " + ax.ej + "</p>" : ""));
+  return b;
+}
+/* Ejes y parámetros. esc: factor entre lo que se escribe y lo que se guarda (100 para porcentajes). k: clave en los valores de la
+   hoja del Excel; tr: transformación (el poder se guarda como β = 1 − poder). ver: cómo se lee el valor en voz alta. */
+const vPct = x=> pp(x) + " %", vPp = x=> "±" + pp(x) + " puntos", vNum = x=> fN(x);
+const AXM = {
+  alfa:{ k:"alfa", t:"Alfa (error tipo I)", s:"α", u:"%", esc:100, min:1, max:10, step:0.5, ver:vPct,
+    ayuda:"Probabilidad de equivocarse por puro azar: de que el intervalo no contenga el valor real o de concluir que hay una diferencia que no existe. Con α = 5 % la confianza es 95 % y Z vale 1,96.",
+    ej:"5 % es lo usual. Con 1 % (99 % de confianza) la muestra crece cerca de 73 %." },
+  N:{ k:"N", t:"Tamaño de la población", s:"N", u:"personas", esc:1, min:50, max:10000000, step:1, entero:true, ver:vNum,
+    ayuda:"Número de personas del marco muestral, es decir, de la población de donde sale la muestra. Si N es pequeño, la muestra necesaria baja; si es muy grande, casi no cambia.",
+    ej:"Los 10.000 pacientes inscritos en un programa de control de hipertensión." },
+  p:{ k:"p", t:"Prevalencia esperada", c:"Prevalencia (%)", s:"p", u:"%", esc:100, min:1, max:99, step:1, ver:vPct,
+    ayuda:"Proporción de la población que esperas que tenga la condición. Tómala de estudios previos o de una prueba piloto; si no la conoces, usa 50 %, que da la muestra más grande.",
+    ej:"Si estudios previos reportan 30 % de adherencia al tratamiento, escribe 30." },
+  d:{ k:"d", t:"Precisión", c:"Precisión (± pp)", s:"d", u:"± pp", esc:100, min:0.5, max:30, step:0.5, ver:vPp,
+    ayuda:"Margen de error absoluto que aceptas alrededor de la prevalencia, en puntos porcentuales. Cuanto más pequeño, más participantes.",
+    ej:"±5 pp con una prevalencia de 30 % significa que el valor real estaría entre 25 % y 35 %." },
+  s:{ k:"s", t:"Desviación estándar esperada", c:"Desv. estándar", s:"s", u:"unidades", esc:1, min:0.01, max:1000, step:"any", ver:vNum,
+    ayuda:"Cuánto varía la medida entre las personas, en sus propias unidades. Tómala de estudios previos o de una prueba piloto.",
+    ej:"Si estudios previos reportan una desviación estándar de 1,1 puntos en la hemoglobina glicada, escribe 1,1." },
+  dn:{ k:"d", t:"Precisión", c:"Precisión (± unid.)", s:"d", u:"± unidades", esc:1, min:0.001, max:1000, step:"any", ver:x=> "±" + fN(x),
+    ayuda:"Margen de error que aceptas alrededor del promedio, en las mismas unidades de la medida. Cuanto más pequeño, más participantes.",
+    ej:"Si esperas un promedio de 7 % de hemoglobina glicada y aceptas ±0,11, el valor real estaría entre 6,89 % y 7,11 %." },
+  p1:{ k:"p1", t:"Prevalencia en el grupo 1", s:"p₁", u:"%", esc:100, min:1, max:99, step:1, ver:vPct,
+    ayuda:"Proporción esperada del desenlace en el primer grupo, por lo general el de referencia o control.",
+    ej:"Si 50 % de los pacientes con el tratamiento usual presentan el desenlace, escribe 50." },
+  p2:{ k:"p2", t:"Prevalencia en el grupo 2", c:"p₂ (%)", s:"p₂", u:"%", esc:100, min:1, max:99, step:1, ver:vPct,
+    ayuda:"Proporción esperada en el segundo grupo. La diferencia con p₁ es la que quieres poder detectar: cuanto más pequeña, más participantes.",
+    ej:"Si esperas que con la intervención baje a 10 %, escribe 10." },
+  poder:{ k:"beta", tr:x=> 1 - x, t:"Poder estadístico", c:"Poder (%)", s:"1 − β", u:"%", esc:100, min:50, max:99, step:1, ver:vPct,
+    ayuda:"Probabilidad de detectar la diferencia si de verdad existe. β, el error tipo II, es 1 − poder.",
+    ej:"80 % es el mínimo usual. Al comparar dos promedios, pasar de 80 % a 90 % aumenta la muestra cerca de 34 %." },
+  v1:{ k:"v1", t:"Varianza del grupo 1", s:"s₁²", u:"unidades²", esc:1, min:0.01, max:100000, step:"any", ver:vNum,
+    ayuda:"Variabilidad esperada de la medida en el primer grupo: su desviación estándar elevada al cuadrado. Tómala de estudios previos.",
+    ej:"Con una desviación estándar de 4,8 mmHg, la varianza es 4,8² ≈ 23 (el Excel usa 23,2)." },
+  v2:{ k:"v2", t:"Varianza del grupo 2", s:"s₂²", u:"unidades²", esc:1, min:0.01, max:100000, step:"any", ver:vNum,
+    ayuda:"Variabilidad esperada de la medida en el segundo grupo: su desviación estándar elevada al cuadrado.",
+    ej:"Si esperas que los dos grupos varíen igual, escribe la misma varianza que en el grupo 1." },
+  dif:{ k:"dif", t:"Diferencia entre los promedios", c:"Diferencia (unid.)", s:"x̄₁ − x̄₂", u:"unidades", esc:1, min:0.001, max:100000, step:"any", ver:vNum,
+    ayuda:"Diferencia mínima entre los dos promedios que tiene importancia clínica y que quieres poder detectar. Cuanto más pequeña, más participantes.",
+    ej:"Una reducción de 2,5 mmHg en la presión arterial sistólica." }
+};
+const AXT = {
+  conf:{ t:"Nivel de confianza", s:"1 − α", ops:CONF.map(c=> [c, confTxt(c)]),
+    ayuda:"Probabilidad de que el intervalo calculado contenga el valor real. A más confianza, más participantes.",
+    ej:"95 % es lo usual (Z = 1,96); con 99 % la muestra crece cerca de 73 %." },
+  Nopt:{ t:"Tamaño de la población", s:"N", u:"personas", esc:1, min:10, max:100000000, step:1, entero:true, vacio:true,
+    ayuda:"Número de personas del listado o de la población de donde sale la muestra. Es opcional: déjalo vacío si no lo conoces o si es muy grande, porque entonces casi no cambia la muestra.",
+    ej:"Los 5.000 pacientes registrados en un programa de control de hipertensión." },
+  Nsis:{ t:"Tamaño de la población", s:"N", u:"personas", esc:1, min:10, max:100000000, step:1, entero:true,
+    ayuda:"Número de personas del listado ordenado. El muestreo sistemático lo necesita para calcular cada cuántas personas se elige una.",
+    ej:"Un listado de 5.000 historias clínicas con una muestra de 357: se toma una de cada 14 (5.000 / 357 ≈ 14)." },
+  perd:{ t:"Pérdidas esperadas", u:"%", esc:100, min:0, max:60, step:1,
+    ayuda:"Porcentaje de personas que esperas que no respondan o abandonen. La muestra se divide entre (1 − pérdidas) para compensarlas.",
+    ej:"Con 10 % de pérdidas, 385 participantes se vuelven 428." },
+  m:{ t:"Personas por conglomerado", s:"m", u:"personas", esc:1, min:2, max:5000, step:1, entero:true,
+    ayuda:"Número de personas que se incluyen de cada conglomerado (centro de salud, servicio, barrio o colegio).",
+    ej:"20 pacientes de cada centro de salud seleccionado." },
+  icc:{ t:"Correlación intraclase", s:"CCI", esc:1, min:0, max:0.5, step:0.001,
+    ayuda:"Cuánto se parecen entre sí las personas de un mismo conglomerado: 0 es nada y los valores mayores, más parecido. Tómala de estudios previos con conglomerados parecidos [10].",
+    ej:"Con CCI = 0,05 y 20 personas por conglomerado, el efecto de diseño es 1 + 19 · 0,05 = 1,95: la muestra casi se duplica." },
+  ritmo:{ t:"Elegibles que llegan por mes", u:"personas", esc:1, min:1, max:1000000, step:1,
+    ayuda:"Personas que cumplen los criterios de selección y llegan cada mes al sitio de reclutamiento.",
+    ej:"30 pacientes nuevos con diabetes al mes en la consulta externa." },
+  acepta:{ t:"Aceptación", u:"%", esc:100, min:1, max:100, step:1,
+    ayuda:"Porcentaje de las personas elegibles que acepta participar.",
+    ej:"Si 8 de cada 10 aceptan, escribe 80." },
+  n:{ t:"Tamaño de la muestra", c:"Muestra (n)", s:"n", u:"personas", esc:1, min:2, max:10000000, step:1, entero:true, ver:vNum,
+    ayuda:"Número de participantes que ya tienes o que puedes reclutar.",
+    ej:"200 historias clínicas disponibles para revisar." }
+};
+/* Campo de un parámetro fijo, con su ⓘ */
+function campoTC(id, P, alCambiar){
+  const ax = P.ax, k = ax.esc || 1, err = el("span",{class:"m-err", role:"status"});
+  let ctrl;
+  const marca = ok=>{ err.textContent = ok ? "" : "Escribe un valor entre " + fN(ax.min) + " y " + fN(ax.max) + (ax.u ? " " + ax.u : "") + "."; if(ok) ctrl.removeAttribute("aria-invalid"); else ctrl.setAttribute("aria-invalid","true"); };
+  if(ax.ops){
+    ctrl = el("select",{id:id}, ax.ops.map(o=> el("option",{value:String(o[0])},[o[1]])));
+    ctrl.value = String(P.get()); ctrl.addEventListener("change", ()=>{ P.set(+ctrl.value); alCambiar(); });
+  } else {
+    const v = P.get();
+    ctrl = el("input",{ type:"number", id:id, inputmode:"decimal", min:String(ax.min), max:String(ax.max), step:String(ax.step || "any"), value: v === null || v === undefined ? "" : rd(v*k) });
+    if(ax.vacio) ctrl.setAttribute("placeholder", "Opcional");
+    ctrl.addEventListener("input", ()=>{
+      const raw = ctrl.value.trim();
+      if(raw === "" && ax.vacio){ marca(true); P.set(null); alCambiar(); return; }
+      const x = numIn(raw);
+      if(!isFinite(x) || x < ax.min || x > ax.max){ marca(false); return; }
+      marca(true); P.set(ax.entero ? Math.round(x) : x/k); alCambiar();
+    });
   }
-  const celdas = [], hr = el("tr",null,[ el("th",{scope:"col", class:"sens-esq"},["Prevalencia (%) ↓", el("br"), "Precisión (± pp) →"]) ]), tbody = el("tbody");
-  const entrada = (v, min, max, step, label, poner)=>{
-    const inp = el("input",{ type:"number", inputmode:"decimal", min:String(min), max:String(max), step:String(step), value:r1(v*100), "aria-label":label });
-    inp.addEventListener("input", ()=>{ const x = numIn(inp.value); const ok = isFinite(x) && x >= min && x <= max; poner(ok ? x/100 : NaN); if(ok) inp.removeAttribute("aria-invalid"); else inp.setAttribute("aria-invalid","true"); pinta(); });
+  return el("div",{class:"tc-par"},[
+    el("div",{class:"tc-lab"},[ el("label",{for:id},[ ax.s ? el("span",{class:"m-sym"},[ax.s]) : null, ax.t ]), fichaI(ax) ]),
+    el("span",{class:"m-num"},[ ctrl, ax.u && !ax.ops ? el("span",{class:"m-unit"},[ax.u]) : null ]), err ]);
+}
+/* cfg = { id, pars:[{ ax, get, set }], antes (nodo opcional), fila:{ ax, vals }, col:{ ax, vals }, sel:[i, j],
+   valor(fv, cv) → número o NaN, texto(x), aria(fv, cv, x), caption, elige(fv, cv, x) }. vals y sel se modifican en su lugar. */
+function tablaCalc(cfg){
+  const F = cfg.fila, C = cfg.col, wrap = el("div",{class:"tc"});
+  if(cfg.pars && cfg.pars.length) wrap.appendChild(el("div",{class:"tc-pars"}, cfg.pars.map((P,i)=> campoTC(cfg.id + "-par-" + i, P, ()=> pinta()))));
+  if(cfg.antes) wrap.appendChild(cfg.antes);
+  const entrada = (arr, k, ax, label)=>{
+    const e = ax.esc || 1, inp = el("input",{ type:"number", inputmode:"decimal", min:String(ax.min), max:String(ax.max), step:String(ax.step || "any"), value:rd(arr[k]*e), "aria-label":label });
+    inp.addEventListener("input", ()=>{ const x = numIn(inp.value), ok = isFinite(x) && x >= ax.min && x <= ax.max; arr[k] = ok ? (ax.entero ? Math.round(x) : x/e) : NaN; if(ok) inp.removeAttribute("aria-invalid"); else inp.setAttribute("aria-invalid","true"); pinta(); });
     return inp;
   };
-  st.ds.forEach((d,j)=> hr.appendChild(el("th",{scope:"col"},[ entrada(d, 0.5, 30, 0.5, "Precisión de la columna " + (j + 1) + ", en ± puntos porcentuales", x=> st.ds[j] = x) ])));
-  st.ps.forEach((p,i)=>{
-    const tr = el("tr",null,[ el("th",{scope:"row"},[ entrada(p, 1, 99, 1, "Prevalencia esperada de la fila " + (i + 1) + ", en %", x=> st.ps[i] = x) ]) ]);
-    celdas[i] = st.ds.map(()=>{ const td = el("td"); tr.appendChild(td); return td; });
+  const eje = (ax, flecha)=> el("span",{class:"tc-eje"},[ el("span",null,[(ax.c || ax.t) + " " + flecha]), fichaI(ax) ]);
+  const hr = el("tr",null,[ el("th",{scope:"col", class:"tc-esq"},[ eje(F.ax, "↓"), eje(C.ax, "→") ]) ]), tbody = el("tbody"), celdas = [];
+  C.vals.forEach((v,j)=> hr.appendChild(el("th",{scope:"col"},[ entrada(C.vals, j, C.ax, C.ax.t + " de la columna " + (j + 1) + (C.ax.u ? ", en " + C.ax.u : "")) ])));
+  F.vals.forEach((v,i)=>{
+    const tr = el("tr",null,[ el("th",{scope:"row"},[ entrada(F.vals, i, F.ax, F.ax.t + " de la fila " + (i + 1) + (F.ax.u ? ", en " + F.ax.u : "")) ]) ]);
+    celdas[i] = C.vals.map((w,j)=>{
+      const bt = el("button",{type:"button", class:"tc-c"});
+      bt.addEventListener("click", ()=>{ cfg.sel[0] = i; cfg.sel[1] = j; pinta(); });
+      tr.appendChild(el("td",null,[bt])); return bt;
+    });
     tbody.appendChild(tr);
   });
-  const tabla = el("table",{class:"sens-tab"},[ el("caption",null,["Personas necesarias, según la prevalencia esperada (filas) y la precisión en puntos porcentuales (columnas). Escribe otros valores en los encabezados."]), el("thead",null,[hr]), tbody ]);
-  const lec = el("p",{class:"sens-lec", "aria-live":"polite"});
-  wrap.appendChild(el("div",{class:"sens-scroll"},[tabla])); wrap.appendChild(lec);
+  wrap.appendChild(el("div",{class:"tc-scroll"},[ el("table",{class:"tc-tab"},[ el("caption",null,[cfg.caption]), el("thead",null,[hr]), tbody ]) ]));
   function pinta(){
-    const z = zDe(st.conf); let max = null, min = null;
-    st.ps.forEach((p,i)=> st.ds.forEach((d,j)=>{
-      const td = celdas[i][j];
-      if(!isFinite(p) || !isFinite(d)){ td.textContent = "—"; td.style.background = ""; return; }
-      const n = nEnt(nProp(z, p, d, st.N)); td.textContent = fmt(n); td.dataset.n = n;
-      if(!max || n > max.n) max = { n, p, d }; if(!min || n < min.n) min = { n, p, d };
+    let max = null, min = null;
+    F.vals.forEach((fv,i)=> C.vals.forEach((cv,j)=>{
+      const bt = celdas[i][j], x = isFinite(fv) && isFinite(cv) ? cfg.valor(fv, cv) : NaN; bt._x = x;
+      if(!isFinite(x)){ bt.textContent = "—"; bt.setAttribute("aria-label", "Sin resultado: revisa los encabezados de esta fila y esta columna"); return; }
+      bt.textContent = cfg.texto(x); bt.setAttribute("aria-label", cfg.aria(fv, cv, x));
+      if(min === null || x < min) min = x; if(max === null || x > max) max = x;
     }));
-    /* más personas = celda más oscura y cálida (escala logarítmica entre la menor y la mayor de la tabla) */
-    celdas.forEach(f=> f.forEach(td=>{ const n = +td.dataset.n; if(!max || !isFinite(n) || td.textContent === "—") return;
-      const t = max.n === min.n ? 0.5 : Math.log(n/min.n)/Math.log(max.n/min.n); td.style.background = "color-mix(in srgb, var(--carga) " + Math.round(6 + t*30) + "%, var(--surface))"; }));
-    lec.textContent = max ? "Con " + confTxt(st.conf) + " de confianza" + (st.N ? " y una población de " + fmt(st.N) + " personas" : "") + ", la celda más exigente (prevalencia de " + pp(max.p) + " % con ±" + pp(max.d) + " puntos) pide " + fmt(max.n) + " personas, y la menos exigente (" + pp(min.p) + " % con ±" + pp(min.d) + " puntos), " + fmt(min.n) + ". Una prevalencia cercana a 50 % es la que más personas pide." + (st.N ? "" : " Si no conoces N, reducir el error a la mitad multiplica la muestra por cuatro.") : "Escribe valores válidos en los encabezados.";
+    /* más = celda más oscura y cálida (escala logarítmica entre el menor y el mayor valor de la tabla) */
+    celdas.forEach((f,i)=> f.forEach((bt,j)=>{
+      const x = bt._x, on = i === cfg.sel[0] && j === cfg.sel[1];
+      bt.classList.toggle("on", on); bt.setAttribute("aria-pressed", on ? "true" : "false");
+      if(!isFinite(x) || !(min > 0)){ bt.style.background = ""; return; }
+      const t = max === min ? 0.5 : Math.log(x/min)/Math.log(max/min);
+      bt.style.background = "color-mix(in srgb, var(--carga) " + Math.round(6 + t*30) + "%, var(--surface))";
+    }));
+    cfg.elige(F.vals[cfg.sel[0]], C.vals[cfg.sel[1]], celdas[cfg.sel[0]][cfg.sel[1]]._x);
   }
   pinta();
   return { nodo:wrap, pinta };
 }
-const SENS_R = { conf:0.95, N:null, ps:[0.10, 0.20, 0.30, 0.50], ds:[0.02, 0.03, 0.05, 0.10] };
+/* Tabla del resumen: estimar una prevalencia (hojas CAIN y CAFI) */
+const RS = { conf:0.95, N:null, ps:[0.10, 0.20, 0.30, 0.50], ds:[0.02, 0.03, 0.05, 0.10], sel:[3, 2] };
+function tablaResumen(){
+  const lec = el("p",{class:"tc-lec", "aria-live":"polite"});
+  const tc = tablaCalc({ id:"rs",
+    pars:[ { ax:AXT.conf, get:()=> RS.conf, set:x=>{ RS.conf = x; } }, { ax:AXT.Nopt, get:()=> RS.N, set:x=>{ RS.N = x; } } ],
+    fila:{ ax:AXM.p, vals:RS.ps }, col:{ ax:AXM.d, vals:RS.ds }, sel:RS.sel,
+    valor:(p, d)=> nEnt(nProp(zDe(RS.conf), p, d, RS.N)), texto:x=> fmt(x),
+    aria:(p, d, x)=> "Prevalencia " + pp(p) + " %, precisión ±" + pp(d) + " puntos: " + fmt(x) + " personas",
+    caption:"Personas necesarias según la prevalencia esperada (filas) y la precisión (columnas). Más oscuro: más personas. Toca una celda; el botón i explica cada valor.",
+    elige:(p, d, x)=>{ lec.innerHTML = isFinite(x) ? "Con " + confTxt(RS.conf) + " de confianza" + (RS.N ? " y una población de " + fmt(RS.N) + " personas" : "") + ", para estimar una prevalencia de " + pp(p) + " % con ±" + pp(d) + " puntos necesitas <strong>" + fmt(x) + "</strong> personas. Una prevalencia cercana a 50 % es la que más personas pide" + (RS.N ? "." : ", y reducir el error a la mitad multiplica la muestra por cuatro.") : "Escribe valores válidos en los encabezados de la fila y la columna elegidas."; }
+  });
+  tc.nodo.appendChild(lec);
+  return tc.nodo;
+}
 
 /* Estado del selector de tipos de muestreo: se conserva cuando el documento se redibuja */
 const MT = { tipo:"simple", conf:0.95, p:0.5, d:0.05, N:null, perd:0.10, modo:"n", nDado:200,
-  ps:[0.10, 0.20, 0.30, 0.50], ds:[0.02, 0.03, 0.05, 0.10],
+  ps:[0.10, 0.20, 0.30, 0.50], ds:[0.02, 0.03, 0.05, 0.10], ns:[100, 200, 400, 800], sel:[3, 2], selE:[3, 1],
   estratos:[ { t:"Urgencias", N:400 }, { t:"Hospitalización", N:1000 }, { t:"Consulta externa", N:2600 } ],
   m:20, icc:0.05, ritmo:30, acepta:0.80,
   q:{ met:"ent", obj:0, esp:0, teo:0, dia:0, ana:0, sub:1, perd:0.10 },
@@ -485,51 +574,53 @@ function muestraTipos(b){
   arma();
 }
 
-/* Probabilísticos y consecutivo: estimar una prevalencia con precisión d */
+/* Probabilísticos y consecutivo: estimar una prevalencia con precisión d. Todo se calcula en la tabla. */
 function mtProb(c, id){
   if(id === "sistematico" && !MT.N) MT.N = 5000; /* el intervalo necesita N: valor de ejemplo que se puede cambiar */
   const conModo = id === "simple" || id === "consecutivo", modoE = conModo && MT.modo === "e";
   if(conModo) c.appendChild(el("div",{class:"m-step"},[ M.chips([{id:"n", label:"Calcular el tamaño de la muestra"},{id:"e", label:"Ya tengo el tamaño: calcular la precisión"}], MT.modo, x=>{ MT.modo = x; c.innerHTML = ""; mtProb(c, id); }, "Qué quieres calcular") ]));
-  const grid = el("div",{class:"m-grid"}), ins = el("div",{class:"m-inputs"}), out = el("div",{class:"m-out", "aria-live":"polite"});
-  grid.appendChild(ins); grid.appendChild(out); c.appendChild(grid);
+  const zona = el("div",{class:"m-inputs"}), out = el("div",{class:"m-out", "aria-live":"polite"});
   const extra = el("div"), fx = el("div",{class:"m-formula"}), lec = M.reading();
-  c.appendChild(extra);
-  ins.appendChild(el("p",{class:"m-step-k"},["Tus valores"]));
-  ins.appendChild(campoS({ id:"mt-conf", l:"Nivel de confianza", ops:CONF.map(x=> [x, confTxt(x)]), v:MT.conf, cambia:v=>{ MT.conf = +v; calc(); } }));
-  ins.appendChild(campoN({ id:"mt-p", l:"Prevalencia esperada (p)", u:"%", v:r1(MT.p*100), min:1, max:99, step:1, ayuda:"Si no la conoces, usa 50 %: es el valor que da la muestra más grande.", cambia:x=>{ MT.p = x/100; calc(); } }));
-  if(modoE) ins.appendChild(campoN({ id:"mt-n", l:"Tamaño de muestra que tienes (n)", v:MT.nDado, min:2, max:1e7, step:1, cambia:x=>{ MT.nDado = Math.round(x); calc(); } }));
-  else ins.appendChild(campoN({ id:"mt-d", l:"Precisión (± puntos porcentuales)", u:"pp", v:r1(MT.d*100), min:0.5, max:30, step:0.5, ayuda:"Es el margen de error: ±5 pp con p = 30 % significa que el valor real estaría entre 25 % y 35 %.", cambia:x=>{ MT.d = x/100; calc(); } }));
-  if(id !== "estratificado") ins.appendChild(campoN({ id:"mt-N", l: id === "sistematico" ? "Tamaño de la población (N)" : "Tamaño de la población (N), si lo conoces", v:MT.N, min:10, max:1e8, step:1, vacio:true, ph:"Opcional", cambia:x=>{ MT.N = x ? Math.round(x) : null; calc(); } }));
-  if(id === "conglomerados"){
-    ins.appendChild(campoN({ id:"mt-m", l:"Personas por conglomerado (m)", v:MT.m, min:2, max:5000, step:1, cambia:x=>{ MT.m = Math.round(x); calc(); } }));
-    ins.appendChild(campoN({ id:"mt-icc", l:"Coeficiente de correlación intraclase (CCI)", v:MT.icc, min:0, max:0.5, step:0.001, ayuda:"Valor de ejemplo: tómalo de estudios previos con conglomerados parecidos [10].", cambia:x=>{ MT.icc = x; calc(); } }));
-  }
-  if(id === "consecutivo"){
-    ins.appendChild(campoN({ id:"mt-ritmo", l:"Personas elegibles que llegan por mes", v:MT.ritmo, min:1, max:1e6, step:1, cambia:x=>{ MT.ritmo = x; calc(); } }));
-    ins.appendChild(campoN({ id:"mt-acep", l:"Proporción que acepta participar", u:"%", v:r1(MT.acepta*100), min:1, max:100, step:1, cambia:x=>{ MT.acepta = x/100; calc(); } }));
-  }
-  if(!modoE) ins.appendChild(campoN({ id:"mt-perd", l:"Pérdidas esperadas", u:"%", v:r1(MT.perd*100), min:0, max:60, step:1, ayuda:"Personas que no responderán o abandonarán: la muestra se aumenta para compensarlas.", cambia:x=>{ MT.perd = x/100; calc(); } }));
-  if(id === "estratificado") ins.appendChild(estratosEditor());
-  const sens = modoE ? null : tablaSens(MT, "mt", false);
-  c.appendChild(el("h4",{class:"mt-h"},["La fórmula, con tus números"])); c.appendChild(fx);
-  if(sens){ c.appendChild(el("h4",{class:"mt-h"},["¿Cómo cambia la muestra con la prevalencia y la precisión?"])); c.appendChild(el("p",{class:"muted small"},["Usa el nivel de confianza y el tamaño de la población de arriba, sin pérdidas ni efecto de diseño."])); c.appendChild(sens.nodo); }
-  c.appendChild(lec);
+  c.appendChild(el("div",{class:"m-grid tc-grid"},[zona, out])); c.appendChild(extra); c.appendChild(lec);
+  c.appendChild(el("h4",{class:"mt-h"},["La fórmula, con los números de la celda"])); c.appendChild(fx);
+  const P = (ax, k)=> ({ ax:ax, get:()=> MT[k], set:x=>{ MT[k] = x; } });
+  const pars = [ P(AXT.conf, "conf") ];
+  if(id !== "estratificado") pars.push(P(id === "sistematico" ? AXT.Nsis : AXT.Nopt, "N"));
+  if(id === "conglomerados") pars.push(P(AXT.m, "m"), P(AXT.icc, "icc"));
+  if(id === "consecutivo") pars.push(P(AXT.ritmo, "ritmo"), P(AXT.acepta, "acepta"));
+  if(!modoE) pars.push(P(AXT.perd, "perd"));
+  const Nde = ()=> (id === "estratificado" ? MT.estratos.reduce((a,e)=> a + (e.N || 0), 0) : MT.N) || null;
+  const deffDe = ()=> id === "conglomerados" ? 1 + (MT.m - 1)*MT.icc : 1;
+  /* n final de una celda: tamaño base (hoja CAFI o CAIN), efecto de diseño y pérdidas */
+  const nCelda = (p, d)=>{ const N = Nde(); if(id === "sistematico" && !N) return NaN; const n0 = nProp(zDe(MT.conf), p, d, N); return isFinite(n0) && n0 > 0 ? conPerd(nEnt(n0*deffDe()), MT.perd) : NaN; };
+  const eCelda = (p, n)=>{ const N = Nde(); return N && n > N ? NaN : eProp(zDe(MT.conf), p, n, N); };
+  let tc = null;
+  const recalc = ()=>{ if(tc) tc.pinta(); };
+  tc = tablaCalc({ id:"mt", pars:pars, antes: id === "estratificado" ? estratosEditor() : null,
+    fila:{ ax:AXM.p, vals:MT.ps }, col: modoE ? { ax:AXT.n, vals:MT.ns } : { ax:AXM.d, vals:MT.ds }, sel: modoE ? MT.selE : MT.sel,
+    valor: modoE ? eCelda : nCelda,
+    texto: modoE ? x=> "±" + pp(x) : x=> fmt(x),
+    aria: modoE ? (p, n, x)=> "Prevalencia " + pp(p) + " %, muestra de " + fmt(n) + ": precisión de ±" + pp(x) + " puntos" : (p, d, x)=> "Prevalencia " + pp(p) + " %, precisión ±" + pp(d) + " puntos: " + fmt(x) + " participantes",
+    caption: modoE ? "Precisión (± puntos porcentuales) que logras según la prevalencia esperada (filas) y el tamaño de la muestra (columnas). Más oscuro: mayor margen de error. Toca una celda; el botón i de cada encabezado explica qué es y da un ejemplo."
+      : "Participantes necesarios" + (id === "conglomerados" ? ", con el efecto de diseño" : "") + " y las pérdidas, según la prevalencia esperada (filas) y la precisión (columnas). Más oscuro: más participantes. Toca una celda; el botón i de cada encabezado explica qué es y da un ejemplo.",
+    elige:(fv, cv)=> calc(fv, cv) });
+  zona.appendChild(tc.nodo);
   function estratosEditor(){
     const box = el("div",{class:"mt-estr"}), lista = el("div");
     box.appendChild(el("p",{class:"m-step-k"},["Estratos (nombre y tamaño)"])); box.appendChild(lista);
     const bAdd = el("button",{type:"button", class:"btn btn-sm"},["Agregar estrato"]);
-    bAdd.addEventListener("click", ()=>{ if(MT.estratos.length < 6){ MT.estratos.push({ t:"Estrato " + (MT.estratos.length + 1), N:500 }); dibuja(); calc(); } });
+    bAdd.addEventListener("click", ()=>{ if(MT.estratos.length < 6){ MT.estratos.push({ t:"Estrato " + (MT.estratos.length + 1), N:500 }); dibuja(); recalc(); } });
     box.appendChild(bAdd);
     function dibuja(){
       lista.innerHTML = "";
       MT.estratos.forEach((e,i)=>{
         const nom = el("input",{ type:"text", value:e.t, "aria-label":"Nombre del estrato " + (i + 1), maxlength:"40" });
-        nom.addEventListener("input", ()=>{ e.t = nom.value.trim() || "Estrato " + (i + 1); calc(); });
+        nom.addEventListener("input", ()=>{ e.t = nom.value.trim() || "Estrato " + (i + 1); recalc(); });
         const tam = el("input",{ type:"number", min:"1", max:"100000000", step:"1", value:String(e.N), "aria-label":"Tamaño del estrato " + (i + 1) });
-        tam.addEventListener("input", ()=>{ const x = numIn(tam.value); if(isFinite(x) && x >= 1){ e.N = Math.round(x); tam.removeAttribute("aria-invalid"); } else { e.N = 0; tam.setAttribute("aria-invalid","true"); } calc(); });
+        tam.addEventListener("input", ()=>{ const x = numIn(tam.value); if(isFinite(x) && x >= 1){ e.N = Math.round(x); tam.removeAttribute("aria-invalid"); } else { e.N = 0; tam.setAttribute("aria-invalid","true"); } recalc(); });
         const q = el("button",{type:"button", class:"btn btn-sm", "aria-label":"Quitar el estrato " + (i + 1)},["Quitar"]);
         q.disabled = MT.estratos.length <= 2;
-        q.addEventListener("click", ()=>{ MT.estratos.splice(i, 1); dibuja(); calc(); });
+        q.addEventListener("click", ()=>{ MT.estratos.splice(i, 1); dibuja(); recalc(); });
         lista.appendChild(el("div",{class:"mt-estr-f"},[nom, tam, q]));
       });
       bAdd.disabled = MT.estratos.length >= 6;
@@ -537,15 +628,15 @@ function mtProb(c, id){
     dibuja();
     return box;
   }
-  function calc(){
+  function calc(p, cv){
     out.innerHTML = ""; fx.innerHTML = ""; extra.innerHTML = "";
-    const z = zDe(MT.conf), p = MT.p, L = MT.perd, alfa = 1 - MT.conf;
-    let N = MT.N;
-    if(id === "estratificado") N = MT.estratos.reduce((a,e)=> a + (e.N || 0), 0);
-    if(id === "sistematico" && !N){ out.appendChild(el("p",{class:"m-err"},["El muestreo sistemático necesita el tamaño de la población (N) para calcular el intervalo."])); leeR(lec, "Escribe N para ver el intervalo de selección."); if(sens) sens.pinta(); return; }
+    const z = zDe(MT.conf), L = MT.perd, alfa = 1 - MT.conf, N = Nde();
+    if(id === "sistematico" && !N){ out.appendChild(el("p",{class:"m-err"},["El muestreo sistemático necesita el tamaño de la población (N) para calcular el intervalo."])); leeR(lec, "Escribe N para ver el intervalo de selección."); return; }
+    if(!isFinite(p) || !isFinite(cv)){ out.appendChild(el("p",{class:"m-err"},["Revisa los encabezados de la fila y la columna de la celda elegida."])); leeR(lec, "Elige una celda con un número para ver qué significa."); return; }
+    MT.p = p;
     if(modoE){
-      const n = MT.nDado;
-      if(N && n > N){ out.appendChild(el("p",{class:"m-err"},["La muestra no puede ser mayor que la población."])); return; }
+      const n = cv; MT.nDado = n;
+      if(N && n > N){ out.appendChild(el("p",{class:"m-err"},["La muestra no puede ser mayor que la población."])); leeR(lec, "Elige una muestra menor que la población."); return; }
       const e = eProp(z, p, n, N);
       out.appendChild(resBox("Precisión con tu muestra", "± " + pp(e) + " pp", [ "Con n = " + fmt(n) + ", p = " + pp(p) + " % y " + confTxt(MT.conf) + " de confianza.", "Intervalo esperado: de " + pp(Math.max(p - e, 0)) + " % a " + pp(Math.min(p + e, 1)) + " %." ]));
       fx.appendChild(fxLinea("<i>d</i> = <i>Z</i><sub>1−α/2</sub> · √( <i>p</i> · (1 − <i>p</i>) / <i>n</i>" + (N ? " · (<i>N</i> − <i>n</i>) / (<i>N</i> − 1)" : "") + " )"));
@@ -553,9 +644,9 @@ function mtProb(c, id){
       leeR(lec, "Con <strong>" + fmt(n) + "</strong> participantes, una prevalencia de " + pp(p) + " % se estimaría con un margen de ±" + pp(e) + " puntos porcentuales. Para reducir ese margen a la mitad necesitarías unas cuatro veces más participantes." + (id === "consecutivo" ? " Recuerda que en un muestreo consecutivo este margen no incluye el posible sesgo de selección." : ""));
       return;
     }
-    const r = calcular(N ? "CAFI" : "CAIN", { N:N, alfa:alfa, p:p, d:MT.d }), n = nEnt(r.n);
-    let nT = n, deff = 1;
-    if(id === "conglomerados"){ deff = 1 + (MT.m - 1)*MT.icc; nT = nEnt(r.n*deff); }
+    const d = cv; MT.d = d;
+    const hoja = N ? "CAFI" : "CAIN", r = calcular(hoja, { N:N, alfa:alfa, p:p, d:d }), n = nEnt(r.n);
+    const deff = deffDe(), nT = nEnt(r.n*deff);
     const nF = conPerd(nT, L), dsc = [];
     if(id === "conglomerados") dsc.push("Efecto de diseño: " + fmt(deff, 2) + ". Equivale a " + fmt(Math.ceil(nF/MT.m)) + " conglomerados de " + fmt(MT.m) + " personas.");
     if(L > 0) dsc.push(fmt(nT) + " participantes más " + pp(L) + " % de pérdidas esperadas.");
@@ -564,7 +655,7 @@ function mtProb(c, id){
     if(id === "consecutivo"){ const meses = nF/(MT.ritmo*MT.acepta); dsc.push("Tiempo de reclutamiento estimado: " + fmt(meses, 1) + " meses."); }
     out.appendChild(resBox("Tamaño de la muestra", "n = " + fmt(nF), dsc));
     /* fórmula de la hoja del Excel y ajustes */
-    fx.appendChild(el("p",{class:"m-formula-k"},["Tamaño base (hoja " + (N ? "CAFI" : "CAIN") + " del Excel" + (id === "estratificado" ? ", con N = suma de los estratos" : "") + "):"]));
+    fx.appendChild(el("p",{class:"m-formula-k"},["Tamaño base (hoja " + hoja + " del Excel, " + HOJA[hoja].nombre.toLowerCase() + (id === "estratificado" ? ", con N = suma de los estratos" : "") + "):"]));
     fx.appendChild(fraccion(r.gen[0], r.gen[1]));
     fx.appendChild(fraccion(r.sus[0], r.sus[1]));
     fx.appendChild(fxLinea("<i>n</i> = " + fmt(r.n, 2) + " → " + fmt(n)));
@@ -580,9 +671,8 @@ function mtProb(c, id){
       extra.appendChild(M.tabla(["Estrato","Tamaño","Proporción","Muestra"], filas.concat([[ "Total", fmt(N), "100 %", fmt(nh.reduce((a,x)=> a + x, 0)) ]]), "mt-tab"));
       extra.appendChild(el("p",{class:"muted small"},["Cada estrato se redondea hacia arriba, por eso el total puede superar un poco a n."]));
     }
-    if(sens) sens.pinta();
     const lecs = {
-      simple:"Para estimar una prevalencia de " + pp(p) + " % con ±" + pp(MT.d) + " puntos y " + confTxt(MT.conf) + " de confianza necesitas <strong>" + fmt(nF) + "</strong> participantes sorteados del listado completo" + (N ? " de " + fmt(N) + " personas" : "") + ".",
+      simple:"Para estimar una prevalencia de " + pp(p) + " % con ±" + pp(d) + " puntos y " + confTxt(MT.conf) + " de confianza necesitas <strong>" + fmt(nF) + "</strong> participantes sorteados del listado completo" + (N ? " de " + fmt(N) + " personas" : "") + ".",
       sistematico:"Necesitas <strong>" + fmt(nF) + "</strong> participantes: ordena el listado de " + fmt(N) + " personas, sortea un número entre 1 y " + fmt(k || 1) + " y desde ahí toma una de cada " + fmt(k || 1) + ".",
       estratificado:"Necesitas <strong>" + fmt(nF) + "</strong> participantes repartidos entre " + MT.estratos.length + " estratos según su tamaño; dentro de cada estrato se sortea como en el aleatorio simple.",
       conglomerados:"Por el parecido entre las personas de un mismo conglomerado, la muestra pasa de " + fmt(n) + " a <strong>" + fmt(nF) + "</strong> participantes (" + fmt(Math.ceil(nF/MT.m)) + " conglomerados de " + fmt(MT.m) + "). Si puedes, usa más conglomerados con menos personas: rinde más.",
@@ -590,7 +680,6 @@ function mtProb(c, id){
     };
     leeR(lec, lecs[id]);
   }
-  calc();
 }
 
 /* Cualitativo, intencional y bola de nieve: rango empírico de saturación y poder de información */
@@ -1753,7 +1842,7 @@ function resumen(){
   M.story(b, [
     { t:"Todo empieza con una pregunta bien formulada", d:"Una pregunta de efecto se arma con PICO: población, intervención, comparador y desenlace. Una revisión de alcance usa PCC: población, concepto y contexto.", cap:"Dos esquemas para dos tipos de pregunta", draw:picoSVG, note:"Fuentes: Cochrane Handbook y JBI.", sec:"temas" },
     { t:"El objetivo define el diseño, no el título", d:"El aula distingue " + DIS.length + " diseños: en los estudios primarios, según quién asignó la intervención, si hubo azar y cómo se formaron los grupos; en las revisiones, según cómo se buscó la evidencia. El árbol de decisión llega a cada uno con una a cinco preguntas.", cap:"Los " + DIS.length + " diseños del árbol, por familia", draw:familiasSVG, note:"Agrupación según las ramas del árbol de decisión del aula.", sec:"diseno" },
-    { t:"Cuántos participantes: depende de la prevalencia y de la precisión", d:"Para estimar una prevalencia, el tamaño de la muestra depende de tres valores: la prevalencia que esperas, el error que aceptas (la precisión) y el nivel de confianza. Escribe otros valores en los encabezados de la tabla o cambia la confianza y mira cuántas personas necesitas. En la sección completa eliges además el tipo de muestreo.", cap:"Personas necesarias para estimar una prevalencia", draw:()=> tablaSens(SENS_R, "rs").nodo, note:"Fórmula de las hojas CAIN (sin N) y CAFI (con N) del Excel de muestreo; n redondeado al entero superior.", sec:"muestra" },
+    { t:"Cuántos participantes: depende de la prevalencia y de la precisión", d:"Para estimar una prevalencia, el tamaño de la muestra depende de tres valores: la prevalencia que esperas, el error que aceptas (la precisión) y el nivel de confianza. Cambia los valores de los encabezados o la confianza y toca una celda: la tabla calcula cuántas personas necesitas. En la sección completa están las seis hojas del Excel y el tipo de muestreo.", cap:"Personas necesarias para estimar una prevalencia", draw:()=> tablaResumen(), note:"Fórmula de las hojas CAIN (categórica de población infinita o desconocida) y CAFI (categórica de población finita o conocida) del Excel de muestreo; n redondeado al entero superior.", sec:"muestra" },
     { t:"Cada diseño tiene su guía de reporte y su herramienta", d:"La guía dice qué debe contar el artículo; la herramienta, cuánto confiar en lo que cuenta. Un ensayo aleatorizado se reporta con CONSORT 2025 y se evalúa con RoB 2.", cap:"Guía de reporte y herramienta de evaluación por diseño", draw:matrizSVG, note:"Fuentes: red EQUATOR, riskofbias.info, JBI y QUADAS.", sec:"diseno" },
     { t:"Un efecto se lee con su tamaño y su precisión", d:"Con 15 de 100 eventos en el grupo tratado y 20 de 100 en el control, el RR es " + fmt(r.rr, 2) + ", pero su IC 95 % va de " + fmt(r.rrLo, 2) + " a " + fmt(r.rrHi, 2) + " e incluye 1: el estudio no demuestra diferencia. La reducción absoluta es de " + fmt(r.rar*100, 0) + " puntos y el NNT, " + fmt(Math.ceil(r.nnt - 1e-9)) + ".", cap:"Riesgos por grupo y efecto relativo con su intervalo", draw:()=> efectoSVG(r, true), note:"Ejemplo de la calculadora de efecto; IC por el método logarítmico.", sec:"efecto" },
     { t:"En una revisión con IA, la IA propone y el equipo decide", d:"Diez fases, del protocolo al reporte. En cada una la IA puede acelerar una tarea, y una persona verifica y toma la decisión final.", cap:"Las diez fases de una revisión sistemática con apoyo de IA", draw:()=> fasesSVG(true), note:"Basado en la declaración conjunta de Cochrane, Campbell, JBI y CEE (2025).", sec:"revision" },
