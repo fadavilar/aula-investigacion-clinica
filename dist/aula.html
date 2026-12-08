@@ -2056,6 +2056,30 @@ a.src-link::after{ content:"↗"; font-size:.72em; margin-left:2px; vertical-ali
 /* Instrucción generada para la IA */
 .prompt-out{ white-space: pre-wrap; word-break: break-word; font: inherit; font-size: .95em; line-height: 1.55; background: var(--surface-2); color: var(--text); border: 1px solid var(--border); border-left: 4px solid var(--primary); border-radius: 8px; padding: 14px 16px; margin: 8px 0 10px; max-height: 26em; overflow:auto; }
 
+/* ============================================================ FINER */
+.finer-card h4{ display:flex; align-items:center; gap:10px; }
+.finer-k{ display:inline-grid; place-items:center; width:2em; height:2em; border-radius:50%; background: var(--primary); color: var(--on-primary); font-weight:700; }
+.finer-q{ display:flex; flex-direction:column; gap:6px; margin: 8px 0 14px; }
+.finer-q label{ font-weight:600; display:flex; gap:10px; align-items:center; flex-wrap:wrap; }
+.finer-q textarea{ width:100%; font: inherit; padding:10px 12px; border:1px solid var(--border); border-radius:10px; background: var(--surface); color: var(--text); resize: vertical; }
+.finer-ej{ font-size:.8em; font-weight:700; padding:2px 8px; border-radius:999px; background: var(--danger-tint); color: var(--danger); }
+.finer-form{ display:grid; grid-template-columns: repeat(auto-fit, minmax(16em, 1fr)); gap:12px; }
+.finer-fs{ border:1px solid var(--border); border-radius:12px; padding:10px 14px 12px; margin:0; display:flex; flex-direction:column; gap:8px; min-width:0; }
+.finer-fs legend{ font-weight:700; padding: 0 6px; }
+.finer-fs label{ display:flex; flex-direction:column; gap:4px; font-weight:600; }
+.finer-fs input, .finer-fs select{ width:100%; }
+.finer-aviso{ color: var(--danger); font-size:.9em; }
+.finer-aviso:empty{ display:none; }
+.finer-res{ background: var(--surface-2); border:1px solid var(--border); border-radius:12px; padding:12px 16px; }
+.finer-lista{ list-style:none; padding:0; margin:0 0 8px; display:grid; gap:6px; }
+.finer-lista li{ padding-left:12px; border-left:4px solid var(--border); }
+.finer-lista li.fe-si{ border-left-color: var(--success); }
+.finer-lista li.fe-parte{ border-left-color: var(--chip-c); }
+.finer-lista li.fe-no{ border-left-color: var(--danger); }
+/* marcas de cita del módulo de método */
+a.cita-fm{ font-size:.85em; text-decoration:none; font-weight:600; white-space:nowrap; }
+a.cita-fm:hover, a.cita-fm:focus-visible{ text-decoration:underline; }
+
 </style>
 
 <meta property="og:title" content="Aula de investigación clínica">
@@ -2224,7 +2248,7 @@ window.APP = {
   meta: {
     titulo: 'Aula de investigación clínica',
     subtitulo: 'Lectura crítica, revisiones sistemáticas con apoyo de IA, gestores de referencias y normas ofimáticas',
-    version: '0.5.0',
+    version: '0.6.0',
     actualizado: '2026-11-27',
     autor: 'Fabian Antonio Dávila Ramírez'
   },
@@ -2655,6 +2679,37 @@ window.APP = {
     PowerPoint: ['Una idea por diapositiva y un título que diga la conclusión.', 'Texto legible desde el fondo de la sala.', 'Cada figura o tabla lleva su fuente.', 'Cierra con las referencias en el mismo estilo del manuscrito.']
   },
 
+  /* Método FINER para evaluar la pregunta (fuentes [1] y [2] de fuentesMetodo) */
+  finer: {
+    intro: 'FINER es una lista de cinco criterios para juzgar si una pregunta de investigación vale la pena y se puede responder [1] [2]. PICO, PECO o PCC estructuran la pregunta; FINER ayuda a decidir si esa pregunta ya está lista.',
+    criterios: [
+      { k: 'F', n: 'Factible',
+        preg: '¿Habrá suficientes participantes o estudios, la pericia técnica necesaria, tiempo y dinero, y un alcance manejable?',
+        falla: 'Acotar la pregunta, elegir un diseño menos costoso, ajustar los criterios de inclusión o hacer un piloto.',
+        nota: 'Se comprueba con tus recursos reales: cuántos pacientes elegibles atiende tu servicio, cuánto tiempo tienes hasta la entrega y qué tamaño de muestra necesitas (calculadora del aula).' },
+      { k: 'I', n: 'Interesante',
+        preg: '¿Me intriga la respuesta a mí, a mis colegas y a mi comunidad?',
+        falla: 'Volver al problema clínico que originó la idea.',
+        nota: 'Se comprueba conversando la pregunta con tu tutor y con colegas del servicio.' },
+      { k: 'N', n: 'Novedosa',
+        preg: '¿La respuesta confirma, refuta o amplía lo ya publicado?',
+        falla: 'Reformular hacia lo que aún no se sabe, otra población u otro desenlace.',
+        nota: 'La novedad se comprueba con tu propia búsqueda en PubMed y LILACS; una IA no puede confirmarla y puede inventar referencias.' },
+      { k: 'E', n: 'Ética',
+        preg: '¿Un comité de ética podría aprobar este estudio?',
+        falla: 'Revisar riesgos, consentimiento y uso de datos.',
+        nota: 'Se comprueba con la categoría de riesgo de la Resolución 8430 de 1993 (lista del protocolo) y, al final, con el comité de ética.' },
+      { k: 'R', n: 'Relevante',
+        preg: '¿Sirve al conocimiento científico, a la práctica clínica y la política en salud, o a investigaciones futuras?',
+        falla: 'Precisar quién usaría la respuesta y para qué decisión.',
+        nota: 'Se comprueba nombrando una decisión concreta que cambiaría según la respuesta.' }
+    ],
+    aviso: 'Esta herramienta es una lista de verificación para pensar tu pregunta; no es una escala con puntaje ni decide por ti.',
+    ejemplo: {
+      q: 'En adultos mayores con insuficiencia cardiaca, ¿el seguimiento telefónico semanal reduce los reingresos a 90 días frente a la atención habitual?',
+      c: { F: { s: 'parte', p: 'Necesita un centro con seguimiento telefónico estructurado.' }, I: { s: 'si', p: '' }, N: { s: '', p: 'Falta buscar en PubMed.' }, E: { s: 'si', p: '' }, R: { s: 'si', p: '' } }
+    }
+  },
   /* Lectura crítica asistida por IA (clase del 27 de noviembre de 2026) */
   lecturaIA: {
     pasos: [
@@ -3836,6 +3891,134 @@ window.Motor = { SVGNS, el, esc, fmt, compact, svgEl, MOB, VW, niceStep, niceMax
 
 </script>
 <script>
+/* Módulo de método: evaluar la pregunta con FINER, orden del artículo, la IA como revisora y fuentes del módulo.
+   Usa el motor (window.Motor) y los datos de data/contenidos.js (window.APP). Todo ocurre en el navegador. */
+(function(){
+"use strict";
+const M = window.Motor, A = window.APP, el = M.el;
+
+/* almacenamiento: la sesión para borradores; el navegador para el registro de uso de IA. Sin almacenamiento, funciona en memoria */
+const hace = s=> ({ get(k){ try{ return JSON.parse(window[s].getItem(k) || "null"); }catch(e){ return null; } }, set(k, v){ try{ window[s].setItem(k, JSON.stringify(v)); }catch(e){} }, del(k){ try{ window[s].removeItem(k); }catch(e){} } });
+const SES = hace("sessionStorage"), LOC = hace("localStorage");
+
+/* copia al portapapeles y avisa en msg */
+function copia(texto, msg){
+  const ok = ()=>{ msg.textContent = "Copiado."; setTimeout(()=> msg.textContent = "", 2500); }, no = ()=> msg.textContent = "Selecciona el texto y cópialo con Ctrl+C.";
+  if(navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(texto).then(ok, no); else no();
+}
+
+/* marcas de cita [n]: enlace interno a la fuente n de #fuentes-metodo */
+function irFuente(n){
+  M.openSection("fuentes-metodo"); M.scrollSoon("fm-" + n);
+  const li = document.getElementById("fm-" + n); if(li){ li.classList.add("fm-on"); setTimeout(()=> li.classList.remove("fm-on"), 2200); }
+}
+function citaLink(n){
+  const a = el("a",{ href:"#fm-" + n, class:"cita-fm", "aria-label":"Fuente " + n },["[" + n + "]"]);
+  a.addEventListener("click", e=>{ e.preventDefault(); irFuente(n); });
+  return a;
+}
+function citar(txt){
+  const out = []; let ult = 0; const re = /\[(\d+)\]/g; let m;
+  while((m = re.exec(txt))){ if(m.index > ult) out.push(txt.slice(ult, m.index)); out.push(citaLink(m[1])); ult = m.index + m[0].length; }
+  if(ult < txt.length) out.push(txt.slice(ult));
+  return out;
+}
+
+/* ============================================================ FINER */
+const EST_FINER = { "":"Sin evaluar", si:"Cumple", parte:"Cumple en parte", no:"No cumple" };
+function finer(b){
+  const F = A.finer, KEY = "aula-ic-finer";
+  const vacio = ()=> ({ q:"", ejemplo:false, c:{} });
+  let st = SES.get(KEY) || vacio();
+  const guarda = ()=> SES.set(KEY, st);
+  const cri = k=> st.c[k] || (st.c[k] = { s:"", p:"" });
+
+  b.appendChild(el("p",null, citar(F.intro)));
+  M.sub(b, "finer-criterios", "Los cinco criterios");
+  b.appendChild(el("div",{class:"grid3 finer-cards"}, F.criterios.map(c=> el("article",{class:"card finer-card"},[
+    el("h4",null,[ el("span",{class:"finer-k", "aria-hidden":"true"},[c.k]), " " + c.n ]),
+    el("p",null,[ el("strong",null,["Pregúntate: "]), c.preg ]),
+    el("p",null,[ el("strong",null,["Si falla, prueba esto: "]), c.falla ]),
+    el("p",{class:"muted small"},[ el("strong",null,["Verificación: "]) ].concat(citar(c.nota)))
+  ]))));
+
+  M.sub(b, "finer-evaluador", "Evalúa tu pregunta", "Marca cada criterio y escribe por qué. El borrador queda solo en esta pestaña del navegador y no se envía a ningún lado.");
+  const ta = el("textarea",{ id:"finer-q", maxlength:"600", rows:"3", "aria-describedby":"finer-cont" });
+  const cont = el("span",{ id:"finer-cont", class:"muted small", "aria-live":"polite" }), marca = el("span",{class:"finer-ej", hidden:""},["Ejemplo ficticio"]);
+  b.appendChild(el("div",{class:"finer-q"},[ el("label",{for:"finer-q"},["Tu pregunta ", marca]), ta, cont ]));
+
+  const ctrl = {};
+  const lista = el("div",{class:"finer-form"});
+  F.criterios.forEach(c=>{
+    const sel = el("select",{ id:"finer-s-" + c.k }, Object.keys(EST_FINER).map(v=> el("option",{value:v},[EST_FINER[v]])));
+    const por = el("input",{ type:"text", id:"finer-p-" + c.k, maxlength:"300", "aria-describedby":"finer-a-" + c.k });
+    const av = el("span",{ id:"finer-a-" + c.k, class:"finer-aviso", role:"status" });
+    sel.addEventListener("change", ()=>{ cri(c.k).s = sel.value; cambio(); });
+    por.addEventListener("input", ()=>{ cri(c.k).p = por.value; cambio(); });
+    ctrl[c.k] = { sel, por, av };
+    lista.appendChild(el("fieldset",{class:"finer-fs"},[
+      el("legend",null,[c.k + " · " + c.n]),
+      el("label",{for:"finer-s-" + c.k},["Estado", sel]),
+      el("label",{for:"finer-p-" + c.k},["Por qué", por]),
+      av ]));
+  });
+  b.appendChild(lista);
+
+  const res = el("div",{class:"finer-res", "aria-live":"polite"});
+  b.appendChild(el("h4",null,["Resumen"])); b.appendChild(res);
+  b.appendChild(el("p",{class:"callout"},[F.aviso]));
+  const bEj = el("button",{type:"button", class:"btn"},["Cargar el ejemplo"]), bCop = el("button",{type:"button", class:"btn btn-primary"},["Copiar resumen"]), bBor = el("button",{type:"button", class:"btn"},["Borrar todo"]), msg = el("span",{class:"muted small", role:"status"});
+  b.appendChild(el("div",{class:"tools-row"},[bCop, bEj, bBor, msg]));
+
+  ta.addEventListener("input", ()=>{ st.q = ta.value; st.ejemplo = false; cambio(); });
+  bEj.addEventListener("click", ()=>{ st = JSON.parse(JSON.stringify({ q:F.ejemplo.q, ejemplo:true, c:F.ejemplo.c })); pinta(); guarda(); });
+  bBor.addEventListener("click", ()=>{ st = vacio(); SES.del(KEY); pinta(); msg.textContent = "Se borró el borrador."; });
+  bCop.addEventListener("click", ()=> copia(texto(), msg));
+
+  /* un criterio en parte o sin cumplir solo cuenta como evaluado si dice por qué */
+  const falta = c=> (c.s === "parte" || c.s === "no") && !c.p.trim();
+  function estado(k){ const c = cri(k); return c.s && !falta(c) ? c.s : ""; }
+  function prioridades(){
+    const pr = [];
+    ["no","parte"].forEach(s=> F.criterios.forEach(c=>{ if(estado(c.k) === s) pr.push({ c, s }); }));
+    return pr;
+  }
+  function texto(){
+    const L = ["Evaluación de la pregunta con FINER" + (st.ejemplo ? " (ejemplo ficticio)" : ""), "Pregunta: " + (st.q.trim() || "[sin escribir]"), ""];
+    F.criterios.forEach(c=>{ const x = cri(c.k); L.push(c.k + " · " + c.n + ": " + EST_FINER[estado(c.k)] + (x.p.trim() ? ". Por qué: " + x.p.trim() : "")); });
+    L.push("", "Para mejorar primero:");
+    const pr = prioridades();
+    if(pr.length) pr.forEach(x=> L.push("- " + x.c.k + " · " + x.c.n + " (" + EST_FINER[x.s].toLowerCase() + "): " + x.c.falla)); else L.push("- Ningún criterio está en «No cumple» ni en «Cumple en parte».");
+    L.push("", F.aviso);
+    return L.join("\n");
+  }
+  function cambio(){ guarda(); resumen(); }
+  function resumen(){
+    cont.textContent = ta.value.length + " de 600 caracteres";
+    marca.hidden = !st.ejemplo;
+    F.criterios.forEach(c=>{ const x = cri(c.k), K = ctrl[c.k];
+      K.av.textContent = falta(x) ? "Escribe por qué para que este criterio cuente como evaluado." : ""; });
+    res.innerHTML = "";
+    res.appendChild(el("ul",{class:"finer-lista"}, F.criterios.map(c=>{ const s = estado(c.k), x = cri(c.k);
+      return el("li",{class:"fe-" + (s || "na")},[ el("strong",null,[c.k + " · " + c.n + ": "]), EST_FINER[s] + (falta(x) ? " (falta el porqué: aún no cuenta)" : "") + (x.p.trim() ? ". Por qué: " + x.p.trim() : "") ]); })));
+    const pr = prioridades();
+    res.appendChild(el("p",null,[ el("strong",null,["Para mejorar primero:"]) ]));
+    res.appendChild(pr.length ? el("ol",null, pr.map(x=> el("li",null,[ el("strong",null,[x.c.k + " · " + x.c.n + " (" + EST_FINER[x.s].toLowerCase() + "). "]), x.c.falla ])))
+      : el("p",{class:"muted"},["Ningún criterio está en «No cumple» ni en «Cumple en parte»."]));
+  }
+  function pinta(){
+    ta.value = st.q || "";
+    F.criterios.forEach(c=>{ const x = cri(c.k); ctrl[c.k].sel.value = x.s; ctrl[c.k].por.value = x.p; });
+    resumen();
+  }
+  pinta();
+}
+
+window.AULA_METODO = { finer, citar, copia, SES, LOC };
+})();
+
+</script>
+<script>
 /* Aula de investigación clínica: secciones, gráficos y herramientas. El motor (window.Motor) hace el resto:
    portada, acordeón, índice, buscador, tema, tamaño del texto, glosario, referencias y exportación. */
 (function(){
@@ -3919,6 +4102,7 @@ const SECCIONES = [
   { id:"evaluacion", part:"N", toc:"¿Cómo se evalúa?", title:"¿Cómo se evalúa y cuándo?", sub:"Cuatro evidencias, calendario y calculadora de la nota", open:false, subs:[{id:"evaluacion-criterios",label:"Las cuatro evidencias"},{id:"evaluacion-calendario",label:"Calendario"},{id:"evaluacion-calculadora",label:"Calculadora de la nota"}] },
   { id:"docente", part:"N", toc:"Consolidar las notas (docente)", title:"¿Cómo se consolidan las notas? (para el docente)", sub:"Archivos y códigos de entrega de los estudiantes, tabla de notas", open:false },
   { id:"pregunta", part:"I", toc:"¿Cómo se formula la pregunta?", title:"¿Cómo se convierte una duda clínica en pregunta, título y objetivos?", sub:"Constructor de la pregunta PICO, de frecuencia o PCC", open:false },
+  { id:"finer", part:"I", toc:"¿Tu pregunta está lista?", title:"Evalúa tu pregunta con FINER", sub:"Factible, interesante, novedosa, ética y relevante: una lista de verificación, sin puntaje", open:false, subs:[{id:"finer-criterios",label:"Los cinco criterios"},{id:"finer-evaluador",label:"Evalúa tu pregunta"}] },
   { id:"diseno", part:"I", toc:"¿Qué diseño tiene el estudio?", title:"¿Qué diseño tiene el estudio que lees?", sub:"Árbol de decisión, guía de reporte, herramienta de evaluación y lectura asistida por IA", open:false, subs:[{id:"diseno-arbol",label:"Árbol de decisión"},{id:"diseno-selector",label:"Guía y herramienta por diseño"},{id:"diseno-ficha",label:"Ficha de lectura crítica"},{id:"diseno-ia",label:"Lectura crítica asistida por IA"}] },
   { id:"muestra", part:"I", toc:"¿Cuántos participantes?", title:"¿Cuántos participantes necesitas?", sub:"Las seis calculadoras de tamaño de muestra del Excel, paso a paso", open:false, subs:[{id:"muestra-calculadora",label:"Calculadora"},{id:"muestra-formula",label:"La fórmula, paso a paso"},{id:"muestra-curva",label:"¿Cómo cambia la muestra?"}] },
   { id:"variables", part:"I", toc:"¿Qué variables mides?", title:"¿Qué variables vas a medir y cómo se describen?", sub:"Tipo de variable, escala y estadística descriptiva en Excel", open:false, subs:[{id:"variables-tipo",label:"Tipo de variable"},{id:"variables-excel",label:"Estadística descriptiva en Excel"}] },
@@ -3965,6 +4149,7 @@ const IDEAS = {
   muestra:"La muestra depende de la confianza, la precisión y la variabilidad esperadas: pedir el doble de precisión casi cuadruplica el número de participantes.",
   practica:"Clasificar bien el diseño es el primer paso para elegir la guía de reporte y la herramienta de evaluación correctas.",
   efecto:"Un resultado se lee con su tamaño, absoluto y relativo, y con su intervalo de confianza.",
+  finer:"PICO, PECO o PCC dan forma a la pregunta; FINER ayuda a decidir si ya está lista para convertirse en un estudio.",
   revision:"La IA acelera tareas; las decisiones y la responsabilidad son del equipo revisor.",
   citas:"Las citas se insertan con un gestor de referencias y cada una se verifica con su DOI o su URL.",
   formato:"Un manuscrito bien presentado usa estilos, numeración automática y datos ordenados.",
@@ -5344,7 +5529,7 @@ M.iniciar({
   contenido: C, secciones: SECCIONES, partes: PARTES, ideas: IDEAS,
   entidad: { nombre:"diseño", inicial:null, valida: cod=> !!disCod(cod) },
   render(){ perfilesAutor(); resumen(); alcance("conjunta", "conjunta-alcance"); alcance("r1", "r1-alcance"); alcance("r2", "r2-alcance"); evaluacion();
-    const F = window.AULA_FORM; if(F){ [["C","conjunta"],["R1","r1"],["R2","r2"]].forEach(x=>{ F.evaluar($(x[1] + "-preguntas"), x[0]); F.entregas($(x[1] + "-entregas"), x[0]); }); F.docente($("docente")); F.articulos($("articulos")); } temas(); pregunta(); diseno(); muestra(); variables(); protocolo(); practica(); efecto(); pronostico(); diagnostica(); metanalisis(); guias(); revision(); avance(); citas(); formato(); recursos(); enlazar(document.getElementById("accordion")); },
+    const F = window.AULA_FORM; if(F){ [["C","conjunta"],["R1","r1"],["R2","r2"]].forEach(x=>{ F.evaluar($(x[1] + "-preguntas"), x[0]); F.entregas($(x[1] + "-entregas"), x[0]); }); F.docente($("docente")); F.articulos($("articulos")); } temas(); pregunta(); const AM = window.AULA_METODO; if(AM){ AM.finer($("finer")); } diseno(); muestra(); variables(); protocolo(); practica(); efecto(); pronostico(); diagnostica(); metanalisis(); guias(); revision(); avance(); citas(); formato(); recursos(); enlazar(document.getElementById("accordion")); },
   indice(){
     return DIS.map(d=> ({ type:"Diseño", label:d.nombre, detail:d.guia + " · " + d.herramienta, sec:"diseno", anchor:"diseno-selector", cod:d.cod }))
       .concat(MU.calculadoras.map(h=> ({ type:"Tamaño de muestra", label:h.t, detail:"Hoja " + h.hoja + " del Excel", sec:"muestra", anchor:"muestra-calculadora" })))

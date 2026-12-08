@@ -3,7 +3,7 @@ window.APP = {
   meta: {
     titulo: 'Aula de investigación clínica',
     subtitulo: 'Lectura crítica, revisiones sistemáticas con apoyo de IA, gestores de referencias y normas ofimáticas',
-    version: '0.5.0',
+    version: '0.6.0',
     actualizado: '2026-11-27',
     autor: 'Fabian Antonio Dávila Ramírez'
   },
@@ -434,6 +434,37 @@ window.APP = {
     PowerPoint: ['Una idea por diapositiva y un título que diga la conclusión.', 'Texto legible desde el fondo de la sala.', 'Cada figura o tabla lleva su fuente.', 'Cierra con las referencias en el mismo estilo del manuscrito.']
   },
 
+  /* Método FINER para evaluar la pregunta (fuentes [1] y [2] de fuentesMetodo) */
+  finer: {
+    intro: 'FINER es una lista de cinco criterios para juzgar si una pregunta de investigación vale la pena y se puede responder [1] [2]. PICO, PECO o PCC estructuran la pregunta; FINER ayuda a decidir si esa pregunta ya está lista.',
+    criterios: [
+      { k: 'F', n: 'Factible',
+        preg: '¿Habrá suficientes participantes o estudios, la pericia técnica necesaria, tiempo y dinero, y un alcance manejable?',
+        falla: 'Acotar la pregunta, elegir un diseño menos costoso, ajustar los criterios de inclusión o hacer un piloto.',
+        nota: 'Se comprueba con tus recursos reales: cuántos pacientes elegibles atiende tu servicio, cuánto tiempo tienes hasta la entrega y qué tamaño de muestra necesitas (calculadora del aula).' },
+      { k: 'I', n: 'Interesante',
+        preg: '¿Me intriga la respuesta a mí, a mis colegas y a mi comunidad?',
+        falla: 'Volver al problema clínico que originó la idea.',
+        nota: 'Se comprueba conversando la pregunta con tu tutor y con colegas del servicio.' },
+      { k: 'N', n: 'Novedosa',
+        preg: '¿La respuesta confirma, refuta o amplía lo ya publicado?',
+        falla: 'Reformular hacia lo que aún no se sabe, otra población u otro desenlace.',
+        nota: 'La novedad se comprueba con tu propia búsqueda en PubMed y LILACS; una IA no puede confirmarla y puede inventar referencias.' },
+      { k: 'E', n: 'Ética',
+        preg: '¿Un comité de ética podría aprobar este estudio?',
+        falla: 'Revisar riesgos, consentimiento y uso de datos.',
+        nota: 'Se comprueba con la categoría de riesgo de la Resolución 8430 de 1993 (lista del protocolo) y, al final, con el comité de ética.' },
+      { k: 'R', n: 'Relevante',
+        preg: '¿Sirve al conocimiento científico, a la práctica clínica y la política en salud, o a investigaciones futuras?',
+        falla: 'Precisar quién usaría la respuesta y para qué decisión.',
+        nota: 'Se comprueba nombrando una decisión concreta que cambiaría según la respuesta.' }
+    ],
+    aviso: 'Esta herramienta es una lista de verificación para pensar tu pregunta; no es una escala con puntaje ni decide por ti.',
+    ejemplo: {
+      q: 'En adultos mayores con insuficiencia cardiaca, ¿el seguimiento telefónico semanal reduce los reingresos a 90 días frente a la atención habitual?',
+      c: { F: { s: 'parte', p: 'Necesita un centro con seguimiento telefónico estructurado.' }, I: { s: 'si', p: '' }, N: { s: '', p: 'Falta buscar en PubMed.' }, E: { s: 'si', p: '' }, R: { s: 'si', p: '' } }
+    }
+  },
   /* Lectura crítica asistida por IA (clase del 27 de noviembre de 2026) */
   lecturaIA: {
     pasos: [

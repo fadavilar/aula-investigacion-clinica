@@ -383,3 +383,27 @@ a.src-link::after{ content:"↗"; font-size:.72em; margin-left:2px; vertical-ali
 
 /* Instrucción generada para la IA */
 .prompt-out{ white-space: pre-wrap; word-break: break-word; font: inherit; font-size: .95em; line-height: 1.55; background: var(--surface-2); color: var(--text); border: 1px solid var(--border); border-left: 4px solid var(--primary); border-radius: 8px; padding: 14px 16px; margin: 8px 0 10px; max-height: 26em; overflow:auto; }
+
+/* ============================================================ FINER */
+.finer-card h4{ display:flex; align-items:center; gap:10px; }
+.finer-k{ display:inline-grid; place-items:center; width:2em; height:2em; border-radius:50%; background: var(--primary); color: var(--on-primary); font-weight:700; }
+.finer-q{ display:flex; flex-direction:column; gap:6px; margin: 8px 0 14px; }
+.finer-q label{ font-weight:600; display:flex; gap:10px; align-items:center; flex-wrap:wrap; }
+.finer-q textarea{ width:100%; font: inherit; padding:10px 12px; border:1px solid var(--border); border-radius:10px; background: var(--surface); color: var(--text); resize: vertical; }
+.finer-ej{ font-size:.8em; font-weight:700; padding:2px 8px; border-radius:999px; background: var(--danger-tint); color: var(--danger); }
+.finer-form{ display:grid; grid-template-columns: repeat(auto-fit, minmax(16em, 1fr)); gap:12px; }
+.finer-fs{ border:1px solid var(--border); border-radius:12px; padding:10px 14px 12px; margin:0; display:flex; flex-direction:column; gap:8px; min-width:0; }
+.finer-fs legend{ font-weight:700; padding: 0 6px; }
+.finer-fs label{ display:flex; flex-direction:column; gap:4px; font-weight:600; }
+.finer-fs input, .finer-fs select{ width:100%; }
+.finer-aviso{ color: var(--danger); font-size:.9em; }
+.finer-aviso:empty{ display:none; }
+.finer-res{ background: var(--surface-2); border:1px solid var(--border); border-radius:12px; padding:12px 16px; }
+.finer-lista{ list-style:none; padding:0; margin:0 0 8px; display:grid; gap:6px; }
+.finer-lista li{ padding-left:12px; border-left:4px solid var(--border); }
+.finer-lista li.fe-si{ border-left-color: var(--success); }
+.finer-lista li.fe-parte{ border-left-color: var(--chip-c); }
+.finer-lista li.fe-no{ border-left-color: var(--danger); }
+/* marcas de cita del módulo de método */
+a.cita-fm{ font-size:.85em; text-decoration:none; font-weight:600; white-space:nowrap; }
+a.cita-fm:hover, a.cita-fm:focus-visible{ text-decoration:underline; }
