@@ -96,6 +96,7 @@ const SECCIONES = [
   { id:"revision", part:"III", toc:"¿Cómo se hace una revisión con IA?", title:"¿Cómo se hace una revisión sistemática con apoyo de IA?", sub:"Diez fases, buenas prácticas y declaración de uso", open:false, subs:[{id:"revision-fases",label:"Las diez fases"},{id:"revision-practicas",label:"Buenas prácticas"},{id:"revision-declaracion",label:"Declaración de uso de IA"},{id:"revision-claude",label:"Qué necesitas en Claude"}] },
   { id:"avance", part:"III", toc:"¿Cómo presentas el avance?", title:"¿Cómo se recogen los datos y se presenta el avance de resultados?", sub:"Lista de Proyecto II y plantilla del diccionario de variables", open:false, subs:[{id:"avance-diccionario",label:"Diccionario de variables"}] },
   { id:"citas", part:"III", toc:"¿Cómo se citan las referencias?", title:"¿Cómo se citan las referencias?", sub:"Mendeley y estilo Vancouver", open:false },
+  { id:"orden-articulo", part:"III", toc:"¿En qué orden se escribe?", title:"Se escribe en un orden y se lee en otro", sub:"Orden de construcción frente a orden de presentación del artículo", open:false, subs:[{id:"orden-diagrama",label:"Diagrama"},{id:"orden-tabla",label:"Tabla"},{id:"orden-practica",label:"Para practicar"}] },
   { id:"formato", part:"III", toc:"¿Cómo se presenta el manuscrito?", title:"¿Cómo se presenta el manuscrito?", sub:"Listas de verificación para Word, Excel y PowerPoint", open:false },
   { id:"temas", part:"IV", toc:"¿Qué temas cubre el aula?", title:"¿Qué temas cubre el aula?", sub:"Temas, competencias y fuentes", open:false },
   { id:"recursos", part:"IV", toc:"¿Dónde profundizar?", title:"¿Dónde profundizar?", sub:"Mapas mentales y herramientas", open:false },
@@ -129,6 +130,7 @@ const IDEAS = {
   practica:"Clasificar bien el diseño es el primer paso para elegir la guía de reporte y la herramienta de evaluación correctas.",
   efecto:"Un resultado se lee con su tamaño, absoluto y relativo, y con su intervalo de confianza.",
   finer:"PICO, PECO o PCC dan forma a la pregunta; FINER ayuda a decidir si ya está lista para convertirse en un estudio.",
+  "orden-articulo":"El lector recorre el artículo de título a conclusión, pero quien escribe empieza por la pregunta, los métodos y los resultados.",
   revision:"La IA acelera tareas; las decisiones y la responsabilidad son del equipo revisor.",
   citas:"Las citas se insertan con un gestor de referencias y cada una se verifica con su DOI o su URL.",
   formato:"Un manuscrito bien presentado usa estilos, numeración automática y datos ordenados.",
@@ -1508,7 +1510,7 @@ M.iniciar({
   contenido: C, secciones: SECCIONES, partes: PARTES, ideas: IDEAS,
   entidad: { nombre:"diseño", inicial:null, valida: cod=> !!disCod(cod) },
   render(){ perfilesAutor(); resumen(); alcance("conjunta", "conjunta-alcance"); alcance("r1", "r1-alcance"); alcance("r2", "r2-alcance"); evaluacion();
-    const F = window.AULA_FORM; if(F){ [["C","conjunta"],["R1","r1"],["R2","r2"]].forEach(x=>{ F.evaluar($(x[1] + "-preguntas"), x[0]); F.entregas($(x[1] + "-entregas"), x[0]); }); F.docente($("docente")); F.articulos($("articulos")); } temas(); pregunta(); const AM = window.AULA_METODO; if(AM){ AM.finer($("finer")); } diseno(); muestra(); variables(); protocolo(); practica(); efecto(); pronostico(); diagnostica(); metanalisis(); guias(); revision(); avance(); citas(); formato(); recursos(); enlazar(document.getElementById("accordion")); },
+    const F = window.AULA_FORM; if(F){ [["C","conjunta"],["R1","r1"],["R2","r2"]].forEach(x=>{ F.evaluar($(x[1] + "-preguntas"), x[0]); F.entregas($(x[1] + "-entregas"), x[0]); }); F.docente($("docente")); F.articulos($("articulos")); } temas(); pregunta(); const AM = window.AULA_METODO; if(AM){ AM.finer($("finer")); } diseno(); muestra(); variables(); protocolo(); practica(); efecto(); pronostico(); diagnostica(); metanalisis(); guias(); revision(); avance(); citas(); if(AM) AM.orden($("orden-articulo")); formato(); recursos(); enlazar(document.getElementById("accordion")); },
   indice(){
     return DIS.map(d=> ({ type:"Diseño", label:d.nombre, detail:d.guia + " · " + d.herramienta, sec:"diseno", anchor:"diseno-selector", cod:d.cod }))
       .concat(MU.calculadoras.map(h=> ({ type:"Tamaño de muestra", label:h.t, detail:"Hoja " + h.hoja + " del Excel", sec:"muestra", anchor:"muestra-calculadora" })))

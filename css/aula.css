@@ -407,3 +407,26 @@ a.src-link::after{ content:"↗"; font-size:.72em; margin-left:2px; vertical-ali
 /* marcas de cita del módulo de método */
 a.cita-fm{ font-size:.85em; text-decoration:none; font-weight:600; white-space:nowrap; }
 a.cita-fm:hover, a.cita-fm:focus-visible{ text-decoration:underline; }
+
+/* ============================================================ ORDEN DEL ARTÍCULO */
+.orden-svg{
+  --diag-text: var(--text); --diag-muted: var(--text-muted);
+  --diag-teal-line: var(--p3); --diag-teal-stroke: var(--p3); --diag-teal-text: var(--p3);
+  --diag-teal-bg: color-mix(in srgb, var(--p3) 13%, var(--surface));
+  --diag-purple-line: var(--p1); --diag-purple-stroke: var(--p1); --diag-purple-text: var(--primary); --diag-purple-bg: var(--primary-tint);
+  --diag-gray-bg: var(--surface-2); --diag-gray-stroke: var(--text-muted); --diag-gray-text: var(--text);
+  max-width: 760px; margin: 0 auto;
+}
+.orden-svg svg{ width:100%; height:auto; display:block; font-family: inherit; }
+.orden-wrap{ margin: 8px 0 16px; break-inside: avoid; page-break-inside: avoid; }
+.orden-wrap figcaption{ text-align:center; margin-top:6px; }
+.orden-lista{ list-style: decimal; padding-left: 1.8em; display:grid; gap:8px; max-width: 34em; }
+.orden-lista li{ padding: 6px 10px; border:1px solid var(--border); border-radius:10px; background: var(--surface); }
+.orden-lista li > *{ vertical-align: middle; }
+.orden-lista li{ display: list-item; }
+.orden-n{ display:inline-block; min-width: 11em; font-weight:600; }
+.orden-bts{ float:right; display:inline-flex; gap:6px; }
+.orden-mv{ min-width: 2.4em; }
+.orden-mv[disabled]{ opacity:.35; cursor: default; }
+.orden-out .q{ margin-top: 10px; }
+@media print{ .orden-wrap{ break-inside: avoid; } }

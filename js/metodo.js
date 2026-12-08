@@ -121,5 +121,97 @@ function finer(b){
   pinta();
 }
 
-window.AULA_METODO = { finer, citar, copia, SES, LOC };
+
+/* ============================================================ ORDEN DEL ARTÍCULO */
+/* Diagrama: en escritorio, la geometría de referencia (viewBox 680 × 510); en el celular se redibuja en columnas
+   más angostas con letra de 13 px para que siga legible a 360 px. Los colores salen de variables CSS (.orden-svg). */
+function ordenSVG(mob){
+  const O = A.ordenArticulo, C = O.construccion, P = O.presentacion;
+  /* posición en la presentación de cada paso de construcción (Pregunta y objetivos va al final de la introducción) */
+  const destino = C.map(n=> n === "Pregunta y objetivos" ? P.indexOf("Introducción") : P.indexOf(n));
+  const hecho = i=> i < 3;                      // pregunta, métodos y resultados: lo que hiciste
+  const G = mob
+    ? { W:300, xL:0, xR:170, w:130, h:44, y0:100, dy:52, f:12.5, fh:13.5, fs:12, cx:[65,235], cl:17, ch:13, cs:16 }
+    : { W:680, xL:40, xR:430, w:210, h:38, y0:70, dy:50, f:14, fh:14, fs:12, cx:[145,535], cl:99, ch:99, cs:99 };
+  const H = G.y0 + 8*G.dy + (mob ? 84 : 12);
+  /* parte un rótulo en dos líneas si pasa de n caracteres (solo en el celular) */
+  const parte = (txt, n)=>{ if(txt.length <= n) return [txt]; const w = txt.split(" "); let a = "", i = 0; while(i < w.length && (a + " " + w[i]).trim().length <= n){ a = (a + " " + w[i]).trim(); i++; } return [a, w.slice(i).join(" ")]; };
+  const esc = M.esc || (s=> String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;"));
+  const etiqueta = (x, yc, txt, cls)=>{
+    const partes = parte(txt, G.cl);
+    return partes.map((t,k)=> '<text x="' + x + '" y="' + (yc + (partes.length > 1 ? (k ? 8 : -8) : 0)) + '" text-anchor="middle" dominant-baseline="central" font-size="' + G.f + '" font-weight="500" style="fill:var(--diag-' + cls + '-text)">' + esc(t) + '</text>').join("");
+  };
+  const caja = (x, i, txt, cls, punteada)=>{ const y = G.y0 + i*G.dy, yc = y + G.h/2;
+    return '<rect x="' + x + '" y="' + y + '" width="' + G.w + '" height="' + G.h + '" rx="6" stroke-width="' + (mob ? 1 : 0.5) + '"' + (punteada ? ' stroke-dasharray="4 3"' : '') + ' style="fill:var(--diag-' + cls + '-bg);stroke:var(--diag-' + cls + '-stroke)"/>' + etiqueta(x + G.w/2, yc, txt, cls); };
+  let s = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ' + G.W + ' ' + H + '" role="img" aria-labelledby="orden-t orden-d" class="orden-svg-el">';
+  s += '<title id="orden-t">Orden de construcción frente a orden de presentación del artículo científico</title>';
+  s += '<desc id="orden-d">Dos columnas. A la izquierda el orden en que se construye: pregunta y objetivos, métodos, resultados, introducción, discusión, conclusión, título y resumen. A la derecha el orden en que se presenta: título, resumen, introducción, métodos, resultados, discusión, conclusión y referencias. Las líneas unen cada sección con su posición en el artículo.</desc>';
+  [["Orden de construcción","Cómo se hace el trabajo"],["Orden de presentación","Cómo lo lee el lector"]].forEach((t,k)=>{
+    const lin = parte(t[0], G.ch).map(x=> [x, G.fh, 500, "text"]).concat(parte(t[1], G.cs).map(x=> [x, G.fs, 400, "muted"]));
+    lin.forEach((l,j)=>{ const y = mob ? 14 + j*19 : (j ? 44 : 24);
+      s += '<text x="' + G.cx[k] + '" y="' + y + '" text-anchor="middle" dominant-baseline="central" font-size="' + l[1] + '" font-weight="' + l[2] + '" style="fill:var(--diag-' + l[3] + ')">' + l[0] + '</text>'; }); });
+  const x1 = G.xL + G.w, x2 = G.xR, xm = (x1 + x2)/2;
+  C.forEach((n,i)=>{ const ya = G.y0 + i*G.dy + G.h/2, yb = G.y0 + destino[i]*G.dy + G.h/2, cls = hecho(i) ? "teal" : "purple";
+    s += '<path d="M' + x1 + ' ' + ya + 'C' + xm + ' ' + ya + ',' + xm + ' ' + yb + ',' + x2 + ' ' + yb + '" fill="none" style="stroke:var(--diag-' + cls + '-line)" stroke-width="1.5"' + (i === 0 ? ' stroke-dasharray="5 4"' : '') + ' opacity="0.8"/>'; });
+  C.forEach((n,i)=> s += caja(G.xL, i, (i+1) + ". " + n, hecho(i) ? "teal" : "purple"));
+  P.forEach((n,i)=> s += caja(G.xR, i, (i+1) + ". " + n, n === "Referencias" ? "gray" : (["Métodos","Resultados"].includes(n) ? "teal" : "purple"), n === "Referencias"));
+  const ley = [["teal","Lo que hiciste",false],["purple","Lo que significa y cómo lo cuentas",false],["gray","Se reúne desde el inicio",true]];
+  const yl = G.y0 + 8*G.dy + (mob ? 4 : 0);
+  ley.forEach((l,k)=>{ const x = mob ? 0 : [40,170,430][k], y = mob ? yl + k*26 : yl;
+    s += '<rect x="' + x + '" y="' + y + '" width="12" height="12" rx="2" stroke-width="0.5"' + (l[2] ? ' stroke-dasharray="3 2"' : '') + ' style="fill:var(--diag-' + l[0] + '-bg);stroke:var(--diag-' + l[0] + '-stroke)"/>';
+    s += '<text x="' + (x + 18) + '" y="' + (y + 7) + '" text-anchor="start" dominant-baseline="central" font-size="' + (mob ? 12.5 : 12) + '" font-weight="400" style="fill:var(--diag-muted)">' + l[1] + '</text>'; });
+  return s + '</svg>';
+}
+function orden(b){
+  const O = A.ordenArticulo;
+  O.textos.forEach(t=> b.appendChild(el("p",null, citar(t))));
+  b.appendChild(el("p",{class:"callout callout-warn"},[ el("strong",null,["Aviso de esta app. "]), O.aviso ]));
+  b.appendChild(el("p",null,[O.referencias]));
+
+  M.sub(b, "orden-diagrama", "Del orden de construcción al orden de presentación", "Cada línea une una sección con su posición en el artículo publicado.");
+  b.appendChild(el("figure",{class:"orden-wrap"},[ el("div",{class:"orden-svg", html:ordenSVG(M.MOB())}),
+    el("figcaption",{class:"muted small"},["Diagrama de la app, basado en la guía editorial citada [7]; el paso 1 lo agrega esta app. La tabla de abajo tiene la misma información."]) ]));
+  const cap = b.querySelector(".orden-wrap figcaption"); cap.innerHTML = ""; citar("Diagrama de la app, basado en la guía editorial citada [7]; el paso 1 lo agrega esta app. La tabla de abajo tiene la misma información.").forEach(n=> cap.append(n));
+
+  M.sub(b, "orden-tabla", "La misma información en una tabla");
+  b.appendChild(M.tabla(["Sección","Se construye en el paso","Se presenta en la posición","Por qué se construye ahí"],
+    O.tabla.map(r=> [r[0], r[1], r[2], el("span",null, citar(r[3]))]), "orden-tab"));
+
+  M.sub(b, "orden-practica", "Para practicar", "Ordena las ocho secciones según el orden de construcción recomendado. Usa las flechas: funcionan con el teclado.");
+  const C = O.construccion, KEY = "aula-ic-orden";
+  const inicial = ["Título","Discusión","Métodos","Resumen","Pregunta y objetivos","Conclusión","Resultados","Introducción"];
+  let st = SES.get(KEY) || { orden: inicial.slice(), intentos: 0 };
+  const lista = el("ol",{class:"orden-lista"}), out = el("div",{class:"orden-out", "aria-live":"polite"});
+  const bCom = el("button",{type:"button", class:"btn btn-primary"},["Comprobar"]), bRe = el("button",{type:"button", class:"btn"},["Empezar de nuevo"]);
+  b.appendChild(lista); b.appendChild(el("div",{class:"tools-row"},[bCom, bRe])); b.appendChild(out);
+  const guarda = ()=> SES.set(KEY, st);
+  function mueve(i, d, foco){
+    const j = i + d; if(j < 0 || j >= st.orden.length) return;
+    const t = st.orden[i]; st.orden[i] = st.orden[j]; st.orden[j] = t; guarda(); pinta();
+    const bt = lista.children[j] && lista.children[j].querySelector(foco); if(bt && !bt.disabled) bt.focus(); else if(lista.children[j]) lista.children[j].querySelector("button:not([disabled])").focus();
+  }
+  function pinta(){
+    lista.innerHTML = "";
+    st.orden.forEach((n,i)=>{
+      const up = el("button",{type:"button", class:"btn btn-sm orden-mv", "aria-label":"Subir " + n, disabled: i === 0 ? "" : null},["↑"]);
+      const dn = el("button",{type:"button", class:"btn btn-sm orden-mv", "aria-label":"Bajar " + n, disabled: i === st.orden.length - 1 ? "" : null},["↓"]);
+      up.addEventListener("click", ()=> mueve(i, -1, ".orden-up")); dn.addEventListener("click", ()=> mueve(i, 1, ".orden-dn"));
+      up.classList.add("orden-up"); dn.classList.add("orden-dn");
+      lista.appendChild(el("li",null,[ el("span",{class:"orden-n"},[n]), el("span",{class:"orden-bts"},[up, dn]) ]));
+    });
+  }
+  bCom.addEventListener("click", ()=>{
+    st.intentos++; guarda(); out.innerHTML = "";
+    const bien = st.orden.filter((n,i)=> C[i] === n).length, mal = st.orden.filter((n,i)=> C[i] !== n);
+    out.appendChild(el("p",{class:"q"},[bien + " de " + C.length + " están en la posición de construcción recomendada."]));
+    if(mal.length) out.appendChild(el("p",null,["Aún no están en su lugar: " + mal.join(", ") + "."]));
+    else out.appendChild(el("p",null,["¡Muy bien! Ese es el orden de construcción recomendado."]));
+    if(mal.length && st.intentos >= 2){ out.appendChild(el("p",null,[ el("strong",null,["Solución: "]), C.map((n,i)=> (i+1) + ". " + n).join(" · ") ])); }
+    else if(mal.length) out.appendChild(el("p",{class:"muted small"},["Mueve las que faltan y vuelve a comprobar. La solución completa aparece a partir del segundo intento."]));
+  });
+  bRe.addEventListener("click", ()=>{ st = { orden: inicial.slice(), intentos: 0 }; guarda(); out.innerHTML = ""; pinta(); });
+  pinta();
+}
+
+window.AULA_METODO = { finer, orden, citar, copia, SES, LOC };
 })();

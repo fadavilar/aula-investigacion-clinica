@@ -3,7 +3,7 @@ window.APP = {
   meta: {
     titulo: 'Aula de investigación clínica',
     subtitulo: 'Lectura crítica, revisiones sistemáticas con apoyo de IA, gestores de referencias y normas ofimáticas',
-    version: '0.6.0',
+    version: '0.6.1',
     actualizado: '2026-11-27',
     autor: 'Fabian Antonio Dávila Ramírez'
   },
@@ -464,6 +464,28 @@ window.APP = {
       q: 'En adultos mayores con insuficiencia cardiaca, ¿el seguimiento telefónico semanal reduce los reingresos a 90 días frente a la atención habitual?',
       c: { F: { s: 'parte', p: 'Necesita un centro con seguimiento telefónico estructurado.' }, I: { s: 'si', p: '' }, N: { s: '', p: 'Falta buscar en PubMed.' }, E: { s: 'si', p: '' }, R: { s: 'si', p: '' } }
     }
+  },
+  /* Orden de construcción frente a orden de presentación del artículo (fuentes [7] y [8] de fuentesMetodo) */
+  ordenArticulo: {
+    textos: [
+      'Un artículo original se presenta casi siempre en este orden: título, resumen, introducción, métodos, resultados, discusión y conclusión, con las referencias al final. Ese orden sirve al lector, que necesita un mapa para encontrar cada cosa [7].',
+      'Para escribirlo conviene otro orden. Una guía editorial recomienda redactar primero métodos y resultados (se pueden escribir mientras se hace el estudio), después introducción, discusión y conclusión (cuando ya se analizaron los resultados y se vio su impacto) y dejar el título y el resumen para el final, porque se basan en todo lo demás [7]. Otro manual de redacción científica coincide en que el orden de publicación no es el mejor orden de redacción [8].'
+    ],
+    aviso: 'El paso 1, pregunta y objetivos, lo agrega esta app. Las guías citadas parten de los métodos porque suponen un estudio ya planteado. Sin una pregunta y unos objetivos claros no hay métodos que escribir. Además, este orden es una recomendación editorial, no una regla obligatoria.',
+    referencias: 'Las referencias no son un paso: se reúnen en el gestor bibliográfico desde el inicio y se ordenan al final.',
+    construccion: ['Pregunta y objetivos', 'Métodos', 'Resultados', 'Introducción', 'Discusión', 'Conclusión', 'Título', 'Resumen'],
+    presentacion: ['Título', 'Resumen', 'Introducción', 'Métodos', 'Resultados', 'Discusión', 'Conclusión', 'Referencias'],
+    tabla: [
+      ['Pregunta y objetivos', '1', 'Dentro de la introducción (al final)', 'Definen el estudio; sin ellos no hay métodos que escribir. (Paso agregado por la app.)'],
+      ['Métodos', '2', '4', 'Se pueden escribir mientras se hace el estudio [7].'],
+      ['Resultados', '3', '5', 'Se pueden escribir a medida que se recogen los resultados [7].'],
+      ['Introducción', '4', '3', 'Se escribe cuando ya se analizaron los resultados y se vio su impacto [7].'],
+      ['Discusión', '5', '6', 'Se escribe cuando ya se analizaron los resultados y se vio su impacto [7].'],
+      ['Conclusión', '6', '7', 'Se escribe cuando ya se analizaron los resultados y se vio su impacto [7].'],
+      ['Título', '7', '1', 'Se basa en todas las demás secciones [7].'],
+      ['Resumen', '8', '2', 'Se basa en todas las demás secciones [7].'],
+      ['Referencias', 'Desde el paso 1', '8', 'Se reúnen en el gestor mientras se lee y se ordenan al final.']
+    ]
   },
   /* Lectura crítica asistida por IA (clase del 27 de noviembre de 2026) */
   lecturaIA: {
