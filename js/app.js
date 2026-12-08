@@ -102,6 +102,7 @@ const SECCIONES = [
   { id:"temas", part:"IV", toc:"¿Qué temas cubre el aula?", title:"¿Qué temas cubre el aula?", sub:"Temas, competencias y fuentes", open:false },
   { id:"recursos", part:"IV", toc:"¿Dónde profundizar?", title:"¿Dónde profundizar?", sub:"Mapas mentales y herramientas", open:false },
   { id:"glosario", part:"IV", toc:"Glosario", title:"Glosario", sub:"Términos del aula, con su fuente", open:false },
+  { id:"fuentes-metodo", part:"IV", toc:"Fuentes de este módulo", title:"Fuentes de este módulo", sub:"FINER, orden del artículo y la IA como revisora", open:false },
   { id:"referencias", part:"IV", toc:"Referencias", title:"Referencias", sub:"Con enlace verificable", open:false }
 ];
 const IDEAS = {
@@ -133,6 +134,7 @@ const IDEAS = {
   finer:"PICO, PECO o PCC dan forma a la pregunta; FINER ayuda a decidir si ya está lista para convertirse en un estudio.",
   "orden-articulo":"El lector recorre el artículo de título a conclusión, pero quien escribe empieza por la pregunta, los métodos y los resultados.",
   "ia-ajuste":"La IA propone o critica; la persona decide, comprueba en la fuente y responde por el resultado.",
+  "fuentes-metodo":"Cada afirmación del módulo remite a una fuente que puedes abrir, con lo que respalda y su límite.",
   revision:"La IA acelera tareas; las decisiones y la responsabilidad son del equipo revisor.",
   citas:"Las citas se insertan con un gestor de referencias y cada una se verifica con su DOI o su URL.",
   formato:"Un manuscrito bien presentado usa estilos, numeración automática y datos ordenados.",
@@ -1433,7 +1435,7 @@ function resumen(){
 /* Cada guía, herramienta, base de datos o documento nombrado en el texto se vuelve un enlace a su fuente (una vez por párrafo)
    y muestra una ficha con qué es y su cita. El registro está en CONTENIDO.enlaces. */
 const FUENTE = {}, FRE = (C.enlaces || []).map(f=>{ FUENTE[f.id] = f; return { id:f.id, re:new RegExp(f.re) }; });
-const NO_ENLAZAR = "a, button, .term, svg, input, select, option, textarea, label, .glossary, .ref-list, .sources-panel, .chart-tip, .src-tip, h1, h2, h3, h4, figcaption, .search-panel, pre";
+const NO_ENLAZAR = "a, button, .term, svg, input, select, option, textarea, label, .glossary, .ref-list, .sources-panel, .chart-tip, .src-tip, h1, h2, h3, h4, figcaption, .search-panel, pre, #body-finer, #body-orden-articulo, #body-ia-ajuste, #body-fuentes-metodo"; /* el módulo de método solo enlaza sus fuentes [n] */
 function enlazar(root){
   if(!root || !FRE.length) return;
   const SEL = "p, li, td, dd, tbody th";
@@ -1497,7 +1499,7 @@ M.iniciar({
   contenido: C, secciones: SECCIONES, partes: PARTES, ideas: IDEAS,
   entidad: { nombre:"diseño", inicial:null, valida: cod=> !!disCod(cod) },
   render(){ perfilesAutor(); resumen(); alcance("conjunta", "conjunta-alcance"); alcance("r1", "r1-alcance"); alcance("r2", "r2-alcance"); evaluacion();
-    const F = window.AULA_FORM; if(F){ [["C","conjunta"],["R1","r1"],["R2","r2"]].forEach(x=>{ F.evaluar($(x[1] + "-preguntas"), x[0]); F.entregas($(x[1] + "-entregas"), x[0]); }); F.docente($("docente")); F.articulos($("articulos")); } temas(); pregunta(); const AM = window.AULA_METODO; if(AM){ AM.finer($("finer")); } diseno(); muestra(); variables(); protocolo(); practica(); efecto(); pronostico(); diagnostica(); metanalisis(); guias(); revision(); if(AM) AM.iaAjuste($("ia-ajuste")); avance(); citas(); if(AM) AM.orden($("orden-articulo")); formato(); recursos(); enlazar(document.getElementById("accordion")); },
+    const F = window.AULA_FORM; if(F){ [["C","conjunta"],["R1","r1"],["R2","r2"]].forEach(x=>{ F.evaluar($(x[1] + "-preguntas"), x[0]); F.entregas($(x[1] + "-entregas"), x[0]); }); F.docente($("docente")); F.articulos($("articulos")); } temas(); pregunta(); const AM = window.AULA_METODO; if(AM){ AM.finer($("finer")); } diseno(); muestra(); variables(); protocolo(); practica(); efecto(); pronostico(); diagnostica(); metanalisis(); guias(); revision(); if(AM) AM.iaAjuste($("ia-ajuste")); avance(); citas(); if(AM){ AM.orden($("orden-articulo")); AM.fuentes($("fuentes-metodo")); } formato(); recursos(); if(AM) ["finer","orden-articulo","ia-ajuste","fuentes-metodo"].forEach(id=> $(id).querySelectorAll("p, li, dd, blockquote").forEach(n=> n.dataset.dec = "1")); /* sin enlaces automáticos: el módulo solo enlaza sus fuentes [n] */ enlazar(document.getElementById("accordion")); },
   indice(){
     return DIS.map(d=> ({ type:"Diseño", label:d.nombre, detail:d.guia + " · " + d.herramienta, sec:"diseno", anchor:"diseno-selector", cod:d.cod }))
       .concat(MU.calculadoras.map(h=> ({ type:"Tamaño de muestra", label:h.t, detail:"Hoja " + h.hoja + " del Excel", sec:"muestra", anchor:"muestra-calculadora" })))

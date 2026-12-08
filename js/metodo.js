@@ -17,7 +17,7 @@ function copia(texto, msg){
 /* marcas de cita [n]: enlace interno a la fuente n de #fuentes-metodo */
 function irFuente(n){
   M.openSection("fuentes-metodo"); M.scrollSoon("fm-" + n);
-  const li = document.getElementById("fm-" + n); if(li){ li.classList.add("fm-on"); setTimeout(()=> li.classList.remove("fm-on"), 2200); }
+  const li = document.getElementById("fm-" + n); if(li){ li.classList.add("fm-on"); setTimeout(()=>{ try{ li.focus({ preventScroll:true }); }catch(e){} }, 450); setTimeout(()=> li.classList.remove("fm-on"), 2600); }
 }
 function citaLink(n){
   const a = el("a",{ href:"#fm-" + n, class:"cita-fm", "aria-label":"Fuente " + n },["[" + n + "]"]);
@@ -299,5 +299,21 @@ function iaAjuste(b){
   registro(b, "ia");
 }
 
-window.AULA_METODO = { finer, orden, iaAjuste, registro, citar, copia, SES, LOC };
+/* ============================================================ FUENTES DEL MÓDULO */
+function fuentes(b){
+  b.appendChild(el("p",null,["Estas son las fuentes que respaldan las secciones 'Evalúa tu pregunta con FINER', 'Se escribe en un orden y se lee en otro' y 'La IA como revisora, no como autora'. Cada marca [n] de esas secciones lleva aquí. Junto a cada fuente verás qué respalda y cuál es su límite."]));
+  const ol = el("ol",{class:"ref-list fm-list"});
+  (A.fuentesMetodo || []).forEach(f=>{
+    ol.appendChild(el("li",{ id:"fm-" + f.id, value: String(f.id), tabindex:"-1" },[
+      el("span",null,[ f.cita + (f.doi ? " doi:" + f.doi + "." : "") + " " ]),
+      el("a",{ href:f.url, target:"_blank", rel:"noopener noreferrer" },[ f.url.replace(/^https?:\/\//,"") ]),
+      el("span",{class:"fm-k"},[ el("strong",null,["Respalda: "]), f.respalda ]),
+      el("span",{class:"fm-k"},[ el("strong",null,["Límite: "]), f.limite ])
+    ]));
+  });
+  b.appendChild(ol);
+  b.appendChild(el("p",{class:"muted small fm-aviso"},[ A.fuentesMetodoAviso || "" ]));
+}
+
+window.AULA_METODO = { finer, orden, iaAjuste, fuentes, registro, citar, copia, SES, LOC };
 })();

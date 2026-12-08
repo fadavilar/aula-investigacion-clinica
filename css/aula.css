@@ -437,3 +437,12 @@ a.cita-fm:hover, a.cita-fm:focus-visible{ text-decoration:underline; }
 .ia-tres p{ margin:0; }
 .ia-alerta strong{ color: var(--danger); }
 .reg-tabla .table-wrap{ margin: 6px 0; }
+
+/* ===== Fuentes del módulo de método ===== */
+.fm-list{ gap:12px; }
+.fm-list li{ scroll-margin-top: 90px; border-radius:6px; padding:4px 6px; transition: background-color .4s; }
+.fm-list li:focus{ outline: 2px solid var(--primary-2); outline-offset: 2px; }
+.fm-list li.fm-on{ background: color-mix(in srgb, var(--primary-2) 16%, transparent); }
+.fm-list .fm-k{ display:block; margin-top:3px; }
+.fm-aviso{ margin-top:14px; }
+@media print{ .fm-list a::after{ content:""; } }
