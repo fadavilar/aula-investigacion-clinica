@@ -12,6 +12,8 @@ Documento web para estudiantes y docentes que va de la pregunta clínica al art�
 3. **Sintetizar y publicar**: revisión sistemática con apoyo de IA, la IA como revisora (no como autora) para ajustar pregunta, objetivos, título, métodos y estado del arte, con un registro de uso de IA que se exporta a CSV, el orden de construcción frente al orden de presentación del artículo, avance de resultados con plantilla de diccionario de variables, Mendeley, MyBib, identificadores (PMID, DOI o enlace), estilo Vancouver frente a APA y listas de verificación de Word, Excel y PowerPoint.
 4. **Recursos**: mapas mentales, glosario con fuente en cada término, fuentes del módulo de método (con qué respalda cada una y su límite) y referencias verificadas.
 
+Los gráficos se dibujan midiendo sus textos: al subir el tamaño de letra (los cuatro niveles del botón Aa) o al pasar a una pantalla angosta, se redibujan, parten los rótulos largos en varias líneas y reubican las etiquetas para que no se superpongan.
+
 ## Evaluación y evidencias
 
 - **Preguntas con intentos ilimitados** (`data/evaluacion.js`), una evaluación por alcance: sesión conjunta (15 preguntas por intento de un banco de 47, con cinco resultados de aprendizaje propios), R1 (15 de 24) y R2 (12 de 19). Cada intento reparte las preguntas entre los resultados de aprendizaje y baraja las opciones; guarda el historial y la mejor nota en el navegador del estudiante. Es un banco público y formativo: cuenta la mejor nota, y la idea es revisar por qué falló una respuesta y corregirla. Las preguntas de examen no van en este repositorio.

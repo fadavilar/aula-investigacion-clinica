@@ -151,7 +151,8 @@ function currentTheme(){
 }
 try{ applyTheme(localStorage.getItem(THEME_KEY)); }catch(e){}
 const TEXT_KEY = APPKEY + "_text", TEXT_SIZES = [ { k:"0", l:"Normal", p:"100 %" }, { k:"1", l:"Grande", p:"115 %" }, { k:"2", l:"Muy grande", p:"130 %" }, { k:"3", l:"Máximo", p:"150 %" } ];
-function applyTextSize(k){ if(!TEXT_SIZES.some(t=> t.k === k)) k = "0"; document.documentElement.setAttribute("data-text", k); try{ localStorage.setItem(TEXT_KEY, k); }catch(e){} document.querySelectorAll(".ts-opt").forEach(b=> b.setAttribute("aria-pressed", b.dataset.k === k ? "true" : "false")); }
+function applyTextSize(k){ if(!TEXT_SIZES.some(t=> t.k === k)) k = "0"; const antes = document.documentElement.getAttribute("data-text") || "0"; document.documentElement.setAttribute("data-text", k);
+  if(arrancado && antes !== k) setTimeout(rehacer, 0); /* los gráficos se vuelven a trazar con la letra nueva para que nada se encime */ try{ localStorage.setItem(TEXT_KEY, k); }catch(e){} document.querySelectorAll(".ts-opt").forEach(b=> b.setAttribute("aria-pressed", b.dataset.k === k ? "true" : "false")); }
 try{ const k0 = localStorage.getItem(TEXT_KEY); if(k0) document.documentElement.setAttribute("data-text", k0); }catch(e){}
 function stepTextSize(d){ const cur = +(document.documentElement.getAttribute("data-text") || 0); applyTextSize(String(Math.max(0, Math.min(3, cur + d)))); }
 function toggleTheme(){
@@ -296,9 +297,11 @@ function story(body, pasos){
     const sec = el("section",{class:"story-step" + (i===0?" on":""), "data-i":String(i), "aria-label":"Paso " + (i+1) + " de " + pasos.length},[ el("div",{class:"story-card"},[ el("span",{class:"story-n"},["Paso " + (i+1) + " de " + pasos.length]), el("h4",null,[st.t]), el("p",null,[st.d]), b ]) ]);
     box.appendChild(sec); return sec;
   });
-  if(MOB()){ // en el celular cada paso lleva su gráfico debajo del texto, para poder tocarlo
+  const letraGrande = Number(document.documentElement.getAttribute("data-text") || 0) >= 2;
+  if(MOB() || letraGrande){ // en el celular, o con letra grande, cada paso lleva su gráfico debajo del texto y a todo el ancho, para que no se encoja
     wrap.classList.add("story-stack");
-    steps.forEach((st,i)=>{ frames[i].classList.add("on"); st.classList.add("on"); st.appendChild(frames[i]); });
+    steps.forEach((st,i)=>{ frames[i].classList.add("on"); st.classList.add("on"); st.appendChild(frames[i]);
+      const g = frames[i].querySelector("svg"), vb = g && g.viewBox && g.viewBox.baseVal; if(!MOB() && vb && vb.width){ g.style.maxWidth = vb.width + "px"; g.style.marginInline = "auto"; } }); /* en pantalla ancha el gráfico no se amplía más allá de su tamaño, así su letra es la elegida */
     wrap.appendChild(box); body.appendChild(wrap); return;
   }
   wrap.appendChild(gr); wrap.appendChild(box); body.appendChild(wrap);
@@ -758,17 +761,20 @@ function renderSections(){
   if(document.getElementById("body-referencias")) renderReferencias();
   addSectionNav(); addChartTools(); renderTOC(); decorate(document.getElementById("accordion")); observeReadings();
 }
-let wasMob = null;
-function watchBreakpoint(){
-  wasMob = MOB(); let t = null;
-  window.addEventListener("resize", ()=>{ clearTimeout(t); t = setTimeout(()=>{
-    if(MOB() === wasMob) return; wasMob = MOB();
+let wasMob = null, arrancado = false;
+/* Vuelve a trazar las secciones conservando las abiertas y el lugar de lectura (cambio de pantalla o de tamaño de letra) */
+function rehacer(){
     const open = [...document.querySelectorAll(".acc-item.open")].map(x=> x.id.slice(4)), cur = [...document.querySelectorAll(".acc-item")].find(x=> x.getBoundingClientRect().bottom > 120);
     const dlg = document.getElementById("zoom-dlg"); if(dlg && dlg.open) dlg.close();
     closeTip(); STATE.listeners = []; document.getElementById("accordion").innerHTML = ""; document.getElementById("toc").innerHTML = "";
     renderSections();
     document.querySelectorAll(".acc-item").forEach(i=> toggleSection(i, i.querySelector(".acc-header"), open.includes(i.id.slice(4))));
     if(cur && window.scrollY > 600) scrollSoon(cur.id);
+}
+function watchBreakpoint(){
+  wasMob = MOB(); let t = null;
+  window.addEventListener("resize", ()=>{ clearTimeout(t); t = setTimeout(()=>{
+    if(MOB() === wasMob) return; wasMob = MOB(); rehacer();
   }, 180); });
 }
 
@@ -783,7 +789,7 @@ function iniciar(cfg){
     document.querySelectorAll(".js-export-pdf").forEach(b=> b.addEventListener("click", ()=> window.print()));
     document.getElementById("theme-toggle").addEventListener("click", toggleTheme);
     document.getElementById("expand-all").addEventListener("click", ()=> setAll(true)); document.getElementById("collapse-all").addEventListener("click", ()=> setAll(false));
-    initMobileSidebar(); initShortcuts(initSearch()); initFocusMode(); initTextSize(); initScrollTop(); initScrollspy(); watchBreakpoint();
+    initMobileSidebar(); initShortcuts(initSearch()); initFocusMode(); initTextSize(); initScrollTop(); initScrollspy(); watchBreakpoint(); arrancado = true;
   };
   if(document.readyState === "loading") document.addEventListener("DOMContentLoaded", go); else go();
 }

@@ -43,6 +43,23 @@ const enlacesDiseno = d=> "<p class='tip-links'>" + enlace(d.guiaUrl, "Guía " +
 function sv(tag, attrs, parent){ const n = document.createElementNS(NS, tag); Object.keys(attrs||{}).forEach(k=> n.setAttribute(k, attrs[k])); if(parent) parent.appendChild(n); return n; }
 function tx(parent, x, y, text, cls, anchor){ const t = sv("text", { x:x, y:y, class:cls || "ax-t", "text-anchor":anchor || "start" }, parent); t.textContent = text; return t; }
 function txs(parent, x, y, arr, cls, anchor, lh){ arr.forEach((s,i)=> tx(parent, x, y + i*lh, s, cls, anchor)); }
+/* Medida real del texto en unidades del SVG. El tamaño de la letra de los gráficos lo fija el CSS (crece con el celular y con el
+   tamaño de texto elegido), así que los márgenes, las columnas y los saltos de línea se calculan con lo que mide cada texto. */
+const medidor = (()=>{ let t = null; return (texto, cls)=>{
+  if(!t){ const s = document.createElementNS(NS, "svg"); s.setAttribute("aria-hidden", "true"); s.style.cssText = "position:absolute;left:-9999px;top:0;width:10px;height:10px;visibility:hidden;pointer-events:none"; t = document.createElementNS(NS, "text"); s.appendChild(t); document.body.appendChild(s); }
+  t.setAttribute("class", cls || "ax-t"); t.textContent = texto; return t; }; })();
+const anchoTx = (texto, cls)=> medidor(String(texto), cls).getComputedTextLength();
+const letra = cls=> parseFloat(getComputedStyle(medidor("M", cls)).fontSize) || 14;
+const interl = cls=> Math.ceil(letra(cls)*1.25);
+const anchoMax = (arr, cls)=> arr.reduce((a, s)=> Math.max(a, anchoTx(s, cls)), 0);
+/* Parte un texto en líneas que caben en «ancho»; una palabra más larga que el ancho queda sola en su línea */
+function envuelve(texto, cls, ancho){
+  const ls = []; let l = "";
+  /* una palabra que no cabe (un DOI, una dirección) se corta después de «/», «-» o «.» */
+  const trozos = w=>{ if(anchoTx(w, cls) <= ancho) return [w]; const out = []; let a = ""; w.split(/(?<=[\/\-.])/).forEach(t=>{ if(a && anchoTx(a + t, cls) > ancho){ out.push(a); a = t; } else a += t; }); if(a) out.push(a); return out; };
+  String(texto).split(/\s+/).filter(Boolean).flatMap(trozos).forEach(p=>{ const c = l ? l + " " + p : p; if(l && anchoTx(c, cls) > ancho){ ls.push(l); l = p; } else l = c; });
+  if(l) ls.push(l); return ls;
+}
 function activable(node, label, act){
   node.setAttribute("tabindex","0"); node.setAttribute("role","button"); node.setAttribute("aria-label", label);
   if(act){ node.addEventListener("click", act); node.addEventListener("keydown", e=>{ if(e.key === "Enter" || e.key === " "){ e.preventDefault(); act(); } }); }
@@ -815,28 +832,29 @@ function layoutArbol(){
 /* ruta: ids de las preguntas recorridas; fin: nombre del diseño al que se llegó */
 function arbolSVG(ruta, fin){
   const { P, E, filas, cols } = layoutArbol();
-  const bw = 184, gap = 150, fila = 64, bh = 46, W = 16 + cols*bw + (cols - 1)*gap, H = filas*fila + 10;
+  /* el árbol se desplaza de lado y conserva su tamaño: con letra más grande, todo crece en la misma proporción */
+  const ka = Math.max(1, letra("tree-t")/13, letra("tree-et")/12), bw = 184*ka, gap = 150*ka, fila = 64*ka, bh = 46*ka, W = 16 + cols*bw + (cols - 1)*gap, H = filas*fila + 10 + 18*ka;
   const X = p=> 8 + p.col*(bw + gap), Y = p=> 6 + p.fila*fila;
-  const s = svgEl(W, H, "tree-svg", "Árbol de decisión para clasificar el diseño del estudio");
+  const s = svgEl(W, H, "tree-svg", "Árbol de decisión para clasificar el diseño del estudio"); s.style.minWidth = Math.round(W) + "px";
   const enRuta = new Set(ruta || []), llegada = fin ? "hoja:" + fin : null, activo = (ruta && ruta.length) || fin;
   E.forEach(e=>{
     const a = P[e.de], c = P[e.a], on = enRuta.has(e.de) && (enRuta.has(e.a) || e.a === llegada), cls = "tree-e" + (on ? " on" : activo ? " dim" : "");
     if(e.dir === "abajo"){
-      const x = X(a) + 26, y1 = Y(a) + bh, y2 = Y(c);
+      const x = X(a) + 26*ka, y1 = Y(a) + bh, y2 = Y(c);
       sv("path",{ d:"M" + x + " " + y1 + " V" + y2, class:cls }, s);
-      tx(s, x + 8, (y1 + y2)/2 + 5, e.t, "tree-et" + (on ? " on" : ""), "start");
+      tx(s, x + 8*ka, (y1 + y2)/2 + 5*ka, e.t, "tree-et" + (on ? " on" : ""), "start");
     } else {
-      const x1 = X(a) + bw, y1 = Y(a) + bh/2, x2 = X(c), y2 = Y(c) + bh/2, xm = x1 + 14;
+      const x1 = X(a) + bw, y1 = Y(a) + bh/2, x2 = X(c), y2 = Y(c) + bh/2, xm = x1 + 14*ka, lE = interl("tree-et");
       sv("path",{ d:"M" + x1 + " " + y1 + " H" + xm + " V" + y2 + " H" + x2, class:cls }, s);
-      const ls = e.t.length > 15 ? M.wrapText(e.t, 12).slice(0,2) : [e.t];
-      txs(s, xm + 8, y2 - 7 - (ls.length - 1)*14, ls, "tree-et" + (on ? " on" : ""), "start", 14);
+      const ls = envuelve(e.t, "tree-et", x2 - xm - 14*ka).slice(0, 2);
+      txs(s, xm + 8*ka, y2 - 7*ka - (ls.length - 1)*lE, ls, "tree-et" + (on ? " on" : ""), "start", lE);
     }
   });
   Object.keys(P).forEach(k=>{
     const p = P[k], g = sv("g",{ class:"tree-n" + (p.hoja ? " hoja" : "") + ((p.hoja ? k === llegada : enRuta.has(k)) ? " on" : activo ? " dim" : "") }, s);
     sv("rect",{ x:X(p), y:Y(p), width:bw, height:bh, rx:p.hoja ? 23 : 8 }, g);
-    const lab = p.hoja ? p.nombre : AR[k].c, ls = M.wrapText(lab, 22).slice(0,2);
-    txs(g, X(p) + bw/2, Y(p) + (ls.length > 1 ? 19 : 28), ls, "tree-t", "middle", 16);
+    const lab = p.hoja ? p.nombre : AR[k].c, ls = envuelve(lab, "tree-t", bw - 16), lT = interl("tree-t"), fT = letra("tree-t");
+    txs(g, X(p) + bw/2, Y(p) + bh/2 - (ls.length - 1)*lT/2 + fT*0.35, ls, "tree-t", "middle", lT);
     if(p.hoja){ const d = disPor(p.nombre); g.setAttribute("data-cod", d.cod); activable(g, d.nombre + ": " + d.guia + " y " + d.herramienta, ()=> M.select(d.cod));
       bindTip(g, ()=> "<h5>" + esc(d.nombre) + "</h5><p>Guía de reporte: <strong>" + esc(d.guia) + "</strong></p><p>Herramienta: <strong>" + esc(d.herramienta) + "</strong></p>" + enlacesDiseno(d) + "<p class='muted small'>Descarga siempre la versión vigente desde la página oficial.</p>"); }
     else { activable(g, AR[k].p); bindTip(g, ()=> "<h5>" + esc(AR[k].c) + "</h5><p>" + esc(AR[k].p) + "</p>"); }
@@ -994,32 +1012,38 @@ function efectoCalc(v){
   return { r1, r0, rar, ok, rr, or, rrLo:Math.exp(Math.log(rr) - z*se1), rrHi:Math.exp(Math.log(rr) + z*se1), orLo:Math.exp(Math.log(or) - z*se2), orHi:Math.exp(Math.log(or) + z*se2), nnt: rar === 0 ? Infinity : 1/Math.abs(rar) };
 }
 function efectoSVG(r, story){
-  const W = story ? VW(560, 340) : VW(780, 344), L = VW(110, 84), R = VW(30, 18);
-  const H = story ? VW(330, 330) : VW(300, 310), s = svgEl(W, H, "efecto-svg" + (story ? " story-svg" : ""), "Riesgos por grupo y medidas de efecto con su intervalo de confianza");
-  const rmax = M.niceMax(Math.max(r.r1, r.r0)*100), bx = x=> L + (W - L - R - 64)*x/rmax;
-  tx(s, 0, 18, "Riesgo del evento", "ax-t ax-b");
+  const W = story ? VW(560, 340) : VW(780, 344), fT = letra("ax-t ax-b"), lT = interl("ax-t ax-b"), fS = letra("ax-s"), lS = interl("ax-s");
+  const L = Math.max(VW(110, 84), anchoMax(["Tratados","Control","RR","OR"], "ax-t ax-b") + 16), R = VW(30, 18), barra = Math.max(24, fT + 8), paso = barra + 12;
+  const vMax = anchoMax([pct(r.r1), pct(r.r0)], "ax-t ax-b") + 12, rmax = M.niceMax(Math.max(r.r1, r.r0)*100), bx = x=> L + (W - L - R - vMax)*x/rmax;
+  const t1 = envuelve("Riesgo del evento", "ax-t ax-b", W), yb0 = fT + 2 + (t1.length - 1)*lT + 10;
+  const t2 = envuelve("Efecto relativo (escala logarítmica)", "ax-t ax-b", W), y2 = yb0 + 2*paso + 10 + fT, yTop = y2 + (t2.length - 1)*lT + 10;
+  const filaCI = Math.max(40, fT + 16), ci0 = yTop + 22, ty = ci0 + filaCI + 22, tickY = ty + fS + 6, unoY = tickY + lS, H = unoY + 8;
+  const s = svgEl(W, H, "efecto-svg" + (story ? " story-svg" : ""), "Riesgos por grupo y medidas de efecto con su intervalo de confianza");
+  txs(s, 0, fT + 2, t1, "ax-t ax-b", "start", lT);
   [["Tratados", r.r1, "ef-bar-t"], ["Control", r.r0, "ef-bar-c"]].forEach((d,i)=>{
-    const y = 34 + i*36, g = sv("g",{class:"ef-row"}, s);
-    tx(g, L - 10, y + 17, d[0], "ax-t", "end");
-    sv("rect",{x:L, y:y, width:Math.max(1, bx(d[1]*100) - L), height:24, rx:3, class:d[2]}, g);
-    tx(g, bx(d[1]*100) + 8, y + 17, pct(d[1]), "ax-t ax-b");
+    const y = yb0 + i*paso, g = sv("g",{class:"ef-row"}, s), yc = y + barra/2 + fT*0.35;
+    tx(g, L - 10, yc, d[0], "ax-t", "end");
+    sv("rect",{x:L, y:y, width:Math.max(1, bx(d[1]*100) - L), height:barra, rx:3, class:d[2]}, g);
+    tx(g, bx(d[1]*100) + 8, yc, pct(d[1]), "ax-t ax-b");
     activable(g, d[0] + ": " + pct(d[1])); bindTip(g, ()=> "<h5>" + d[0] + "</h5><p>Riesgo: <strong>" + pct(d[1]) + "</strong></p>");
   });
-  const y0 = 140, lo = Math.min(0.25, r.ok ? Math.min(r.rrLo, r.orLo)*0.8 : 0.25), hi = Math.max(4, r.ok ? Math.max(r.rrHi, r.orHi)*1.25 : 4);
+  const lo = Math.min(0.25, r.ok ? Math.min(r.rrLo, r.orLo)*0.8 : 0.25), hi = Math.max(4, r.ok ? Math.max(r.rrHi, r.orHi)*1.25 : 4);
   const lx = x=> L + (W - L - R)*(Math.log(x) - Math.log(lo))/(Math.log(hi) - Math.log(lo));
-  tx(s, 0, y0 - 8, "Efecto relativo (escala logarítmica)", "ax-t ax-b");
-  const ty = H - 40;
-  [0.1, 0.25, 0.5, 1, 2, 4, 10, 20].filter(t=> t >= lo && t <= hi).forEach(t=>{ sv("line",{x1:lx(t), x2:lx(t), y1:y0 + 6, y2:ty, class:t === 1 ? "ef-uno" : "grid-l"}, s); tx(s, lx(t), ty + 18, fmt(t, t < 1 ? 2 : 0), "ax-s", "middle"); });
-  tx(s, lx(1), ty + 34, "1 = sin diferencia", "ax-s ax-muted", "middle");
+  txs(s, 0, y2, t2, "ax-t ax-b", "start", lT);
+  const marcas = [0.1, 0.25, 0.5, 1, 2, 4, 10, 20].filter(t=> t >= lo && t <= hi);
+  marcas.forEach(t=> sv("line",{x1:lx(t), x2:lx(t), y1:yTop, y2:ty, class:t === 1 ? "ef-uno" : "grid-l"}, s));
+  let fin = -Infinity; marcas.forEach(t=>{ const et = fmt(t, t < 1 ? 2 : 0), w = anchoTx(et, "ax-s"); if(lx(t) - w/2 > fin + 6){ tx(s, lx(t), tickY, et, "ax-s", "middle"); fin = lx(t) + w/2; } });
+  const wU = anchoTx("1 = sin diferencia", "ax-s ax-muted");
+  tx(s, Math.min(Math.max(lx(1), wU/2 + 2), W - wU/2 - 2), unoY, "1 = sin diferencia", "ax-s ax-muted", "middle");
   if(r.ok) [["RR", r.rr, r.rrLo, r.rrHi], ["OR", r.or, r.orLo, r.orHi]].forEach((d,i)=>{
-    const y = y0 + 34 + i*40, g = sv("g",{class:"ef-ci"}, s);
-    tx(g, L - 10, y + 5, d[0], "ax-t ax-b", "end");
+    const y = ci0 + i*filaCI, g = sv("g",{class:"ef-ci"}, s);
+    tx(g, L - 10, y + fT*0.35, d[0], "ax-t ax-b", "end");
     sv("line",{x1:lx(d[2]), x2:lx(d[3]), y1:y, y2:y, class:"ef-ci-l"}, g);
     sv("rect",{x:lx(d[1]) - 7, y:y - 7, width:14, height:14, class:"ef-ci-p"}, g);
     activable(g, d[0] + " " + fmt(d[1], 2) + ", intervalo de " + fmt(d[2], 2) + " a " + fmt(d[3], 2));
     bindTip(g, ()=> "<h5>" + d[0] + "</h5><p><strong>" + fmt(d[1], 2) + "</strong>, IC 95 %: " + fmt(d[2], 2) + " a " + fmt(d[3], 2) + "</p><p>" + (d[2] <= 1 && d[3] >= 1 ? "El intervalo incluye 1." : "El intervalo no incluye 1.") + "</p>");
   });
-  else tx(s, L, y0 + 50, "Necesita eventos en ambos grupos para el intervalo.", "ax-s ax-muted");
+  else txs(s, L, ci0 + 10, envuelve("Necesita eventos en ambos grupos para el intervalo.", "ax-s ax-muted", W - L), "ax-s ax-muted", "start", lS);
   return s;
 }
 function lecturaEfecto(r){
@@ -1059,24 +1083,38 @@ function efecto(){
 /* ============================================================ REVISIÓN CON IA */
 const RV = { fase:0 };
 function fasesSVG(story, onPick){
-  const n = A.fases.length, W = story ? VW(560, 340) : VW(840, 344), L = VW(92, 74), R = 6;
-  const H = story ? VW(220, 200) : VW(262, 200), cw = (W - L - R)/n, yIA = 48, yEq = 118;
+  const n = A.fases.length, W = story ? VW(560, 340) : VW(840, 344), R = 6, fK = letra("ax-t ax-b"), lK = interl("ax-t ax-b"), fS = letra("ax-s"), lS = interl("ax-s");
+  const etIA = ["La IA", "propone"], etEq = ["El equipo", "decide"], anchoEt = anchoMax(etIA.concat(etEq), "ax-t ax-b");
+  const lado = anchoEt + 22 <= W*0.2; /* rótulos de los carriles a la izquierda solo si caben; si no, encima de cada carril */
+  const L = lado ? anchoEt + 22 : 6, cw = (W - L - R)/n, r = Math.min(14, cw/2 - 2);
+  let yIA, yEq;
+  if(lado){ yIA = Math.max(48, lK + 8); yEq = yIA + Math.max(70, 2*lK + 24); }
+  else { yIA = fK + 2 + 8 + r; yEq = yIA + r + 10 + fK + 8 + r; }
+  const nombres = !MOB() && !story, fN = letra("fa-name"), lN = interl("fa-name");
+  let filasN = null, yA = yEq + r + 8 + fN, H;
+  if(nombres){ /* nombres bajo cada columna; si una palabra no cabe, se alternan en dos alturas con el doble de ancho */
+    const una = A.fases.every(f=> f.nombre.split(/\s+/).every(w=> anchoTx(w, "fa-name") <= cw - 14));
+    filasN = A.fases.map((f, i)=>{ const cx = L + cw*(i + 0.5); return envuelve(f.nombre, "fa-name", una ? cw - 14 : Math.min(2*cw - 14, 2*Math.min(cx, W - cx) - 4)); });
+    const maxA = Math.max(...filasN.filter((x, i)=> una || i % 2 === 0).map(l=> l.length)), maxB = una ? 0 : Math.max(...filasN.filter((x, i)=> i % 2 === 1).map(l=> l.length));
+    filasN.una = una; filasN.yB = yA + maxA*lN + 6; H = (una ? yA + (maxA - 1)*lN : filasN.yB + (maxB - 1)*lN) + 10;
+  }
+  const nota = MOB() ? "Toca cada fase para ver su detalle." : "Pasa el cursor o toca cada fase para ver su detalle.", notaL = nombres ? [] : envuelve(nota, "ax-s ax-muted", W - L);
+  if(!nombres) H = yEq + r + 14 + fS + (notaL.length - 1)*lS + 10;
   const s = svgEl(W, H, "fases-svg" + (story ? " story-svg" : ""), "Las diez fases de una revisión sistemática con apoyo de IA");
-  txs(s, L - 14, yIA - 4, ["La IA", "propone"], "ax-t ax-b fa-ia-t", "end", 17);
-  txs(s, L - 14, yEq - 4, ["El equipo", "decide"], "ax-t ax-b fa-eq-t", "end", 17);
+  if(lado){ txs(s, L - 14, yIA - lK/2 + fK*0.35, etIA, "ax-t ax-b fa-ia-t", "end", lK); txs(s, L - 14, yEq - lK/2 + fK*0.35, etEq, "ax-t ax-b fa-eq-t", "end", lK); }
+  else { tx(s, L, yIA - r - 8, etIA.join(" "), "ax-t ax-b fa-ia-t"); tx(s, L, yEq - r - 8, etEq.join(" "), "ax-t ax-b fa-eq-t"); }
   sv("line",{x1:L, x2:W-R, y1:yIA, y2:yIA, class:"fa-lane"}, s); sv("line",{x1:L, x2:W-R, y1:yEq, y2:yEq, class:"fa-lane"}, s);
-  const r = Math.min(14, cw/2 - 2);
   A.fases.forEach((f,i)=>{
     const cx = L + cw*(i + 0.5), g = sv("g",{class:"fa-col" + (!story && i === RV.fase ? " on" : "")}, s);
-    sv("rect",{x:cx - cw/2 + 1, y:yIA - 26, width:cw - 2, height:(yEq - yIA) + 52, rx:8, class:"fa-hit"}, g);
+    sv("rect",{x:cx - cw/2 + 1, y:yIA - r - 6, width:cw - 2, height:(yEq - yIA) + 2*r + 12, rx:8, class:"fa-hit"}, g);
     sv("line",{x1:cx, x2:cx, y1:yIA, y2:yEq, class:"fa-link"}, g);
     sv("circle",{cx:cx, cy:yIA, r:r, class:"fa-ia"}, g); sv("circle",{cx:cx, cy:yEq, r:r, class:"fa-eq"}, g);
-    tx(g, cx, yIA + 5, String(f.n), "fa-num", "middle"); tx(g, cx, yEq + 5, String(f.n), "fa-num", "middle");
-    if(!MOB() && !story) txs(g, cx, yEq + 40, M.wrapText(f.nombre, 10), "fa-name", "middle", 15);
+    const fNum = letra("fa-num")*0.35; tx(g, cx, yIA + fNum, String(f.n), "fa-num", "middle"); tx(g, cx, yEq + fNum, String(f.n), "fa-num", "middle");
+    if(nombres){ const wN = anchoMax(filasN[i], "fa-name"); txs(g, Math.min(Math.max(cx, wN/2 + 2), W - wN/2 - 2), filasN.una || i % 2 === 0 ? yA : filasN.yB, filasN[i], "fa-name", "middle", lN); }
     activable(g, "Fase " + f.n + ": " + f.nombre, onPick ? ()=> onPick(i) : null);
     bindTip(g, ()=> "<h5>" + f.n + ". " + esc(f.nombre) + "</h5><p><strong>IA:</strong> " + esc(f.ia) + "</p><p><strong>Equipo:</strong> " + esc(f.humano) + "</p>");
   });
-  if(MOB() || story) txs(s, L, H - 34, MOB() ? ["Toca cada fase para ver", "su detalle."] : ["Pasa el cursor o toca cada fase para ver su detalle."], "ax-s ax-muted", "start", 16);
+  if(!nombres) txs(s, L, yEq + r + 14 + fS, notaL, "ax-s ax-muted", "start", lS);
   return s;
 }
 function revision(){
@@ -1247,23 +1285,27 @@ function descriptiva(xs){
 }
 function leeNumeros(t){ return String(t).split(/[\s;]+/).map(x=> x.trim()).filter(Boolean).map(x=> Number(x.replace(",", "."))); }
 function histogramaSVG(d, nombre, unidad){
-  const W = VW(780, 344), H = VW(300, 280), L = VW(52, 40), R = 14, T = 30, B = 56;
+  const W = VW(780, 344), H = VW(300, 280), fS = letra("ax-s"), lS = interl("ax-s"), fB = letra("ax-s ax-b"), R = 14;
   const k = Math.max(1, Math.ceil(Math.log2(d.n) + 1)), ancho = (d.max - d.min)/k || 1, cuentas = new Array(k).fill(0);
   d.s.forEach(x=>{ let i = Math.floor((x - d.min)/ancho); if(i >= k) i = k - 1; cuentas[i]++; });
-  const ymax = M.niceMax(Math.max(...cuentas)), sx = x=> L + (W - L - R)*(x - d.min)/(ancho*k), sy = y=> T + (H - T - B)*(1 - y/ymax);
+  const ymax = M.niceMax(Math.max(...cuentas)), tk = M.ticks(ymax), L = Math.max(VW(52, 40), anchoMax(tk.map(t=> fmt(t)), "ax-s") + 14);
+  /* arriba: título del eje y una fila para la media y otra para la mediana; abajo: valores y nombre de la variable */
+  const tituloY = fB + 2, mediaY = tituloY + lS + 2, medianaY = mediaY + lS, T = medianaY + fS*0.75 + 8, B = Math.round(1.5*fS) + 4 + lS + 8;
+  const sx = x=> L + (W - L - R)*(x - d.min)/(ancho*k), sy = y=> T + (H - T - B)*(1 - y/ymax);
   const s = svgEl(W, H, "hist-svg", "Histograma de " + nombre);
-  M.ticks(ymax).forEach(t=>{ sv("line",{x1:L, x2:W-R, y1:sy(t), y2:sy(t), class:"grid-l"}, s); tx(s, L - 8, sy(t) + 4, fmt(t), "ax-s", "end"); });
+  tk.forEach(t=>{ sv("line",{x1:L, x2:W-R, y1:sy(t), y2:sy(t), class:"grid-l"}, s); tx(s, L - 8, sy(t) + fS*0.35, fmt(t), "ax-s", "end"); });
   cuentas.forEach((c,i)=>{ const a = d.min + i*ancho, b2 = a + ancho, g = sv("g",{class:"hist-b"}, s);
     sv("rect",{x:sx(a) + 1, y:sy(c), width:Math.max(1, sx(b2) - sx(a) - 2), height:sy(0) - sy(c)}, g);
     const lab = fN(a) + " a " + fN(b2) + (i === k - 1 ? " (incluido)" : "");
     activable(g, lab + ": " + c + " datos"); bindTip(g, ()=> "<h5>" + esc(lab) + " " + esc(unidad) + "</h5><p><strong>" + c + "</strong> de " + d.n + " datos (" + pct(c/d.n) + ")</p>"); });
-  for(let i=0;i<=k;i+= (MOB() && k > 5 ? 2 : 1)) tx(s, sx(d.min + i*ancho), H - B + 18, fN(d.min + i*ancho), "ax-s", "middle");
-  tx(s, (L + W - R)/2, H - 10, nombre + (unidad ? " (" + unidad + ")" : ""), "ax-s ax-b", "middle");
-  tx(s, 4, 16, "Número de datos", "ax-s ax-b");
+  const wX = anchoMax(Array.from({length:k + 1}, (x, i)=> fN(d.min + i*ancho)), "ax-s"), paso = Math.max(1, Math.ceil((wX + 10)/((W - L - R)/k)));
+  for(let i=0;i<=k;i+=paso) tx(s, sx(d.min + i*ancho), H - B + Math.round(1.5*fS) + 2, fN(d.min + i*ancho), "ax-s", "middle");
+  txs(s, (L + W - R)/2, H - 8, [nombre + (unidad ? " (" + unidad + ")" : "")], "ax-s ax-b", "middle", lS);
+  tx(s, 4, tituloY, "Número de datos", "ax-s ax-b");
   sv("line",{x1:L, x2:W-R, y1:sy(0), y2:sy(0), class:"axis-l"}, s);
-  [["Media", d.media, "hist-media", -1], ["Mediana", d.mediana, "hist-mediana", 1]].forEach(m=>{
-    const x = sx(m[1]); sv("line",{x1:x, x2:x, y1:T - 4, y2:sy(0), class:m[2]}, s);
-    tx(s, x + 5*m[3], T + (m[3] < 0 ? 4 : 18), m[0] + " " + fN(m[1]), "ax-s ax-b " + m[2] + "-t", m[3] < 0 ? "end" : "start"); });
+  [["Media", d.media, "hist-media", mediaY], ["Mediana", d.mediana, "hist-mediana", medianaY]].forEach(m=>{
+    const x = sx(m[1]), et = m[0] + " " + fN(m[1]), w = anchoTx(et, "ax-s ax-b"); sv("line",{x1:x, x2:x, y1:m[3] + 4, y2:sy(0), class:m[2]}, s);
+    const izq = x - 5 - w >= 0; tx(s, izq ? x - 5 : Math.min(x + 5, W - w), m[3], et, "ax-s ax-b " + m[2] + "-t", izq ? "end" : "start"); });
   return s;
 }
 function variables(){
@@ -1324,16 +1366,22 @@ function variables(){
 /* ============================================================ RUTA R1: PRONÓSTICO */
 const PR = { hr:0.7, s12:0.7 };
 function supervivenciaSVG(){
-  const W = VW(780, 344), H = VW(320, 290), L = VW(56, 44), R = VW(30, 16), T = 24, B = 54, meses = 24;
+  const W = VW(780, 344), H = VW(320, 290), fS = letra("ax-s"), lS = interl("ax-s"), fB = letra("ax-s ax-b"), meses = 24;
+  const L = Math.max(VW(56, 44), anchoTx("100 %", "ax-s") + 14), R = VW(30, 16), tituloY = fB + 2, T = tituloY + fS*0.75 + 10, B = Math.round(1.5*fS) + 4 + lS + 8;
   const lam = -Math.log(PR.s12)/12, S0 = t=> Math.exp(-lam*t), S1 = t=> Math.pow(S0(t), PR.hr);
   const sx = t=> L + (W - L - R)*t/meses, sy = p=> T + (H - T - B)*(1 - p);
   const s = svgEl(W, H, "surv-svg", "Curvas de supervivencia ilustrativas con el hazard ratio elegido");
-  [0, 0.25, 0.5, 0.75, 1].forEach(p=>{ sv("line",{x1:L, x2:W-R, y1:sy(p), y2:sy(p), class:"grid-l"}, s); tx(s, L - 8, sy(p) + 4, fmt(p*100, 0) + " %", "ax-s", "end"); });
-  [0, 6, 12, 18, 24].forEach(t=> tx(s, sx(t), H - B + 18, String(t), "ax-s", "middle"));
-  tx(s, (L + W - R)/2, H - 10, "Meses de seguimiento", "ax-s ax-b", "middle"); tx(s, 4, 14, "Sin el evento", "ax-s ax-b");
+  [0, 0.25, 0.5, 0.75, 1].forEach(p=>{ sv("line",{x1:L, x2:W-R, y1:sy(p), y2:sy(p), class:"grid-l"}, s); tx(s, L - 8, sy(p) + fS*0.35, fmt(p*100, 0) + " %", "ax-s", "end"); });
+  [0, 6, 12, 18, 24].forEach(t=> tx(s, sx(t), H - B + Math.round(1.5*fS) + 2, String(t), "ax-s", "middle"));
+  tx(s, (L + W - R)/2, H - 8, "Meses de seguimiento", "ax-s ax-b", "middle"); tx(s, 4, tituloY, "Sin el evento", "ax-s ax-b");
   const path = f=>{ let d = ""; for(let i=0;i<=48;i++){ const t = meses*i/48; d += (i ? "L" : "M") + sx(t).toFixed(1) + " " + sy(f(t)).toFixed(1); } return d; };
   sv("path",{d:path(S0), class:"surv-0"}, s); sv("path",{d:path(S1), class:"surv-1"}, s);
-  [[S0, "Sin el factor", "surv-0-t"], [S1, "Con el factor (HR " + fmt(PR.hr, 2) + ")", "surv-1-t"]].forEach((c,i)=>{ const y = sy(c[0](meses)); tx(s, W - R - 4, y + (c[0](meses) >= (i ? S0 : S1)(meses) ? -8 : 16), c[1], "ax-s ax-b " + c[2], "end"); });
+  /* cada nombre de curva busca, junto a su extremo, un sitio que no tape los puntos de 12 y 24 meses ni el otro nombre */
+  const ocS = []; [12, 24].forEach(t=> [S0, S1].forEach(f=>{ const x = sx(t), y = sy(f(t)); ocS.push([x - 9, y - 9, x + 9, y + 9]); }));
+  [[S0, "Sin el factor", "surv-0-t"], [S1, "Con el factor (HR " + fmt(PR.hr, 2) + ")", "surv-1-t"]].forEach((c,i)=>{ const y = sy(c[0](meses)), arriba = c[0](meses) >= (i ? S0 : S1)(meses), cls = "ax-s ax-b " + c[2], xE = W - R - 12;
+    const sube = [y - 10, y - 10 - lS, y - 10 - 2*lS], baja = [y + fS + 8, y + fS + 8 + lS, y + fS + 8 + 2*lS], cand = (arriba ? sube.concat(baja) : baja.concat(sube)).map(v=> Math.min(Math.max(v, T + fS), sy(0) - 6));
+    const yL = cand.find(v=> !choca(cajaTx(xE, v, c[1], cls, "end"), ocS)); const yF = yL === undefined ? cand[0] : yL;
+    tx(s, xE, yF, c[1], cls, "end"); ocS.push(cajaTx(xE, yF, c[1], cls, "end")); });
   [12, 24].forEach(t=>{ [S0, S1].forEach((f,i)=>{ const g = sv("g",{class:"surv-pt"}, s); sv("circle",{cx:sx(t), cy:sy(f(t)), r:6, class:i ? "surv-1-p" : "surv-0-p"}, g);
     const txt = (i ? "Con el factor" : "Sin el factor") + " a los " + t + " meses: " + pct(f(t));
     activable(g, txt); bindTip(g, ()=> "<h5>" + t + " meses</h5><p>" + esc(txt) + "</p>"); }); });
@@ -1377,15 +1425,22 @@ function dxCalc(v){
   return { se, es, vpp: (v.vp + v.fp) ? v.vp/(v.vp + v.fp) : NaN, vpn: (v.fn + v.vn) ? v.vn/(v.fn + v.vn) : NaN, lrp, lrn, prev: enf/n, n, postPos:post(lrp), postNeg:post(lrn) };
 }
 function probSVG(r){
-  const W = VW(780, 344), H = VW(170, 200), L = 16, R = 16, sx = p=> L + (W - L - R)*p, y = VW(84, 100);
+  const W = VW(780, 344), fS = letra("ax-s"), lB = interl("ax-s ax-b"), rr = VW(10, 9), m = anchoTx("100 %", "ax-s")/2 + 4, sx = p=> m + (W - 2*m)*p;
+  /* cada rótulo busca la primera fila libre de su lado (arriba o abajo del eje) para no encimarse con los otros */
+  const marcas = [ { p:r.postPos, cls:"pos", lab:"Si es positiva", lado:-1 }, { p:DX.pre, cls:"pre", lab:"Antes de la prueba", lado:-1 }, { p:r.postNeg, cls:"neg", lab:"Si la prueba es negativa", lado:1 } ];
+  const filas = { "-1":[], "1":[] };
+  marcas.forEach(o=>{ o.t = o.lab + ": " + pct(o.p); const w = anchoTx(o.t, "ax-s ax-b"); o.x = Math.min(Math.max(sx(o.p), w/2 + 2), W - w/2 - 2); const iv = [o.x - w/2 - 8, o.x + w/2 + 8];
+    const libre = f=> !f.some(j=> iv[0] < j[1] && iv[1] > j[0]);
+    for(let k=0; ; k++){ const lados = [o.lado, -o.lado]; let ok = false; for(const l of lados){ const fs = filas[l]; if(!fs[k]) fs[k] = []; if(libre(fs[k])){ fs[k].push(iv); o.l = l; o.k = k; ok = true; break; } } if(ok) break; } });
+  const nA = filas["-1"].filter(f=> f.length).length, nB = filas["1"].filter(f=> f.length).length;
+  const y = 8 + nA*lB + rr + 4, tickY = y + rr + 5 + Math.ceil(fS*0.85), H = tickY + nB*lB + 10;
   const s = svgEl(W, H, "prob-svg", "Probabilidad antes y después de la prueba");
   sv("line",{x1:sx(0), x2:sx(1), y1:y, y2:y, class:"prob-eje"}, s);
-  [0, 0.25, 0.5, 0.75, 1].forEach(p=>{ sv("line",{x1:sx(p), x2:sx(p), y1:y - 6, y2:y + 6, class:"axis-l"}, s); tx(s, sx(p), y + 26, fmt(p*100, 0) + " %", "ax-s", "middle"); });
-  const marca = (p, cls, lab, arriba)=>{ const g = sv("g",{class:"prob-m " + cls}, s); sv("circle",{cx:sx(p), cy:y, r:VW(10, 9)}, g);
-    tx(g, Math.min(Math.max(sx(p), 60), W - 60), arriba ? y - 22 : y + 50, lab + ": " + pct(p), "ax-s ax-b", "middle");
-    activable(g, lab + " " + pct(p)); bindTip(g, ()=> "<h5>" + esc(lab) + "</h5><p><strong>" + pct(p) + "</strong></p>"); };
+  [0, 0.25, 0.5, 0.75, 1].forEach(p=>{ sv("line",{x1:sx(p), x2:sx(p), y1:y - 6, y2:y + 6, class:"axis-l"}, s); tx(s, sx(p), tickY, fmt(p*100, 0) + " %", "ax-s", "middle"); });
   sv("line",{x1:sx(DX.pre), x2:sx(r.postPos), y1:y - 2, y2:y - 2, class:"prob-flecha pos"}, s); sv("line",{x1:sx(DX.pre), x2:sx(r.postNeg), y1:y + 2, y2:y + 2, class:"prob-flecha neg"}, s);
-  marca(r.postNeg, "neg", "Si la prueba es negativa", false); marca(r.postPos, "pos", "Si es positiva", true); marca(DX.pre, "pre", "Antes de la prueba", r.postPos - DX.pre < 0.18 ? false : true);
+  [marcas[2], marcas[0], marcas[1]].forEach(o=>{ const g = sv("g",{class:"prob-m " + o.cls}, s); sv("circle",{cx:sx(o.p), cy:y, r:rr}, g);
+    tx(g, o.x, o.l < 0 ? y - rr - 6 - o.k*lB : tickY + (o.k + 1)*lB, o.t, "ax-s ax-b", "middle");
+    activable(g, o.lab + " " + pct(o.p)); bindTip(g, ()=> "<h5>" + esc(o.lab) + "</h5><p><strong>" + pct(o.p) + "</strong></p>"); });
   return s;
 }
 function diagnostica(){
@@ -1466,43 +1521,53 @@ function llamada(s, x, y, i, html){
   activable(g, "Llamada " + i); bindTip(g, html); return g;
 }
 function forestSVG(r, co){
-  const mob = MOB(), W = VW(820, 344), fila = VW(34, 40), lab = VW(120, 92), cols = mob ? 0 : 196, der = VW(200, 0), T = 42, n = r.est.length;
-  const ty = T + (n + 1)*fila + 6, fy = ty + 64, H = fy + (mob ? 50 : 30);
+  const mob = MOB(), W = VW(820, 344), n = r.est.length, fS = letra("ax-s"), lS = interl("ax-s");
+  /* columnas y márgenes según lo que mide el texto: con letra grande nada se encima */
+  const filaTxt = e=> fmt(Math.exp(e.y), 2) + " (" + fmt(e.lo, 2) + " a " + fmt(e.hi, 2) + ") · " + fmt(e.peso*100, 1) + " %", combTxt = fmt(r.rr, 2) + " (" + fmt(r.lo, 2) + " a " + fmt(r.hi, 2) + ")";
+  const fila = Math.max(VW(34, 40), letra("ax-t") + 16), lab = Math.max(VW(120, 92), anchoMax(r.est.map(e=> e.n).concat("Combinado"), "ax-t ax-b") + 16);
+  const cw = mob ? 0 : Math.max(anchoTx("eventos/total", "ax-s"), anchoTx("Intervención", "ax-s ax-b"), anchoMax(r.est.flatMap(e=> [e.a + "/" + e.n1, e.c + "/" + e.n2]), "ax-s")) + 18, cols = 2*cw;
+  const der = mob ? 0 : Math.max(anchoTx("RR (IC 95 %) · peso", "ax-s ax-b"), anchoMax(r.est.map(filaTxt), "ax-s"), anchoTx(combTxt, "ax-s ax-b")) + 20;
+  const h1 = fS + 2, h2 = mob ? h1 : h1 + lS, T = Math.max(mob ? 34 : 42, h2 + 14);
+  const ty = T + (n + 1)*fila + 6, tickY = ty + fS + 6, favY = tickY + lS + 2;
   const all = r.est.flatMap(e=> [e.lo, e.hi]).concat([r.lo, r.hi]);
-  const lo = Math.min(0.2, Math.min(...all)*0.9), hi = Math.max(2, Math.max(...all)*1.1), x0 = lab + cols + (co ? 8 : 0), x1 = W - der - (mob ? 6 : 16);
+  const lo = Math.min(0.2, Math.min(...all)*0.9), hi = Math.max(2, Math.max(...all)*1.1), x0 = lab + cols + (co ? 8 : 0), x1 = W - der - (mob ? 14 : 16);
   const lx = x=> x0 + (x1 - x0)*(Math.log(Math.min(hi, Math.max(lo, x))) - Math.log(lo))/(Math.log(hi) - Math.log(lo));
+  /* pie: heterogeneidad y efecto global, como en los forest plots publicados */
+  const fx0 = co ? 24 : 0, tau = MA.modelo === "aleatorio" ? "τ² = " + fmt(r.tau2, 3) + "; " : "", qTxt = "Q = " + fmt(r.Q, 2) + ", gl = " + r.df + " (p " + pTxt(r.pQ) + ")", i2Txt = "I² = " + fmt(r.I2*100, 0) + " %", glob = "Z = " + fmt(r.z, 2) + " (p " + pTxt(r.pZ) + ")";
+  const pie1 = envuelve("Heterogeneidad: " + tau + qTxt + "; " + i2Txt, "ax-s", W - fx0 - 4), pie2 = envuelve((mob ? "Efecto global: " : "Prueba del efecto global: ") + glob, "ax-s", W - fx0 - 4);
+  const fy = favY + lS + 12, fy2 = fy + pie1.length*lS, H = fy2 + (pie2.length - 1)*lS + 12;
   const s = svgEl(W, H, "forest-svg", "Forest plot del metanálisis" + (co ? ", con llamadas numeradas" : ""));
-  tx(s, 0, 24, "Estudio", "ax-s ax-b");
-  if(!mob){ tx(s, lab + 48, 14, "Intervención", "ax-s ax-b", "middle"); tx(s, lab + 146, 14, "Control", "ax-s ax-b", "middle"); tx(s, lab + 48, 30, "eventos/total", "ax-s ax-muted", "middle"); tx(s, lab + 146, 30, "eventos/total", "ax-s ax-muted", "middle"); tx(s, W, 24, "RR (IC 95 %) · peso", "ax-s ax-b", "end"); }
-  [0.25, 0.5, 1, 2, 4].filter(t=> t >= lo && t <= hi).forEach(t=>{ sv("line",{x1:lx(t), x2:lx(t), y1:T - 6, y2:ty, class:t === 1 ? "ef-uno" : "grid-l"}, s); tx(s, lx(t), ty + 18, fmt(t, t < 1 ? 2 : 0), "ax-s", "middle"); });
-  tx(s, lx(1) - 8, ty + 38, mob ? "← Intervención" : "← Favorece la intervención", "ax-s ax-muted", "end"); tx(s, lx(1) + 8, ty + 38, mob ? "Control →" : "Favorece el control →", "ax-s ax-muted", "start");
+  tx(s, 0, h2, "Estudio", "ax-s ax-b");
+  if(!mob){ [["Intervención", lab + cw/2], ["Control", lab + cw*1.5]].forEach(c=>{ tx(s, c[1], h1, c[0], "ax-s ax-b", "middle"); tx(s, c[1], h2, "eventos/total", "ax-s ax-muted", "middle"); }); tx(s, W, h2, "RR (IC 95 %) · peso", "ax-s ax-b", "end"); }
+  const ticks = [0.25, 0.5, 1, 2, 4].filter(t=> t >= lo && t <= hi);
+  ticks.forEach(t=>{ sv("line",{x1:lx(t), x2:lx(t), y1:T - 6, y2:ty, class:t === 1 ? "ef-uno" : "grid-l"}, s); });
+  let finTick = -Infinity; ticks.forEach(t=>{ const et = fmt(t, t < 1 ? 2 : 0), w = anchoTx(et, "ax-s"); if(lx(t) - w/2 > finTick + 6 || t === 1){ tx(s, lx(t), tickY, et, "ax-s", "middle"); finTick = lx(t) + w/2; } });
+  const fI = mob ? "← Intervención" : "← Favorece la intervención", fC = mob ? "Control →" : "Favorece el control →", xF = Math.max(anchoTx(fI, "ax-s") + 8, Math.min(lx(1), W - anchoTx(fC, "ax-s") - 8));
+  tx(s, xF - 8, favY, fI, "ax-s ax-muted", "end"); tx(s, xF + 8, favY, fC, "ax-s ax-muted", "start");
   const maxP = Math.max(...r.est.map(e=> e.peso)), pos = {};
   r.est.forEach((e,i)=>{ const y = T + i*fila + fila/2, g = sv("g",{class:"fo-row"}, s), lado = 6 + 14*Math.sqrt(e.peso/maxP), cx = lx(Math.exp(e.y));
-    tx(g, 0, y + 5, e.n, "ax-t");
-    if(!mob){ tx(g, lab + 48, y + 5, e.a + "/" + e.n1, "ax-s", "middle"); tx(g, lab + 146, y + 5, e.c + "/" + e.n2, "ax-s", "middle"); }
+    tx(g, 0, y + fS*0.38, e.n, "ax-t");
+    if(!mob){ tx(g, lab + cw/2, y + fS*0.38, e.a + "/" + e.n1, "ax-s", "middle"); tx(g, lab + cw*1.5, y + fS*0.38, e.c + "/" + e.n2, "ax-s", "middle"); }
     sv("line",{x1:lx(e.lo), x2:lx(e.hi), y1:y, y2:y, class:"ef-ci-l"}, g); sv("rect",{x:cx - lado/2, y:y - lado/2, width:lado, height:lado, class:"fo-sq"}, g);
-    const txt = fmt(Math.exp(e.y), 2) + " (" + fmt(e.lo, 2) + " a " + fmt(e.hi, 2) + ") · " + fmt(e.peso*100, 1) + " %";
-    if(!mob) tx(g, W, y + 5, txt, "ax-s", "end");
-    if(e.peso === maxP) pos.cuad = [cx + lado/2 + 12, y - lado/2 - 6];
+    const txt = filaTxt(e);
+    if(!mob) tx(g, W, y + fS*0.38, txt, "ax-s", "end");
+    if(e.peso === maxP) pos.cuad = [Math.min(cx + lado/2 + 12, x1 + 4), y - lado/2 - 6];
     if(!pos.ic || lx(e.hi) - lx(e.lo) > pos.ancho){ pos.ancho = lx(e.hi) - lx(e.lo); pos.ic = lx(e.lo) - 14 > x0 + 4 ? [lx(e.lo) - 14, y] : [lx(e.hi) + 14, y]; }
     activable(g, e.n + ": RR " + txt); bindTip(g, ()=> "<h5>" + esc(e.n) + "</h5><p>RR <strong>" + fmt(Math.exp(e.y), 2) + "</strong>, IC 95 %: " + fmt(e.lo, 2) + " a " + fmt(e.hi, 2) + "</p><p>Eventos: " + e.a + "/" + e.n1 + " en la intervención y " + e.c + "/" + e.n2 + " en el control.</p><p>Peso en el combinado: " + fmt(e.peso*100, 1) + " %</p>"); });
   const yd = T + n*fila + fila/2, g = sv("g",{class:"fo-comb"}, s);
   sv("polygon",{points:[lx(r.lo) + "," + yd, lx(r.rr) + "," + (yd - 9), lx(r.hi) + "," + yd, lx(r.rr) + "," + (yd + 9)].join(" "), class:"fo-diam"}, g);
-  tx(g, 0, yd + 5, "Combinado", "ax-t ax-b"); if(!mob) tx(g, W, yd + 5, fmt(r.rr, 2) + " (" + fmt(r.lo, 2) + " a " + fmt(r.hi, 2) + ")", "ax-s ax-b", "end");
+  tx(g, 0, yd + fS*0.38, "Combinado", "ax-t ax-b"); if(!mob) tx(g, W, yd + fS*0.38, combTxt, "ax-s ax-b", "end");
   activable(g, "Combinado: RR " + fmt(r.rr, 2)); bindTip(g, ()=> "<h5>Efecto combinado</h5><p>RR <strong>" + fmt(r.rr, 2) + "</strong>, IC 95 %: " + fmt(r.lo, 2) + " a " + fmt(r.hi, 2) + "</p><p>I² = " + fmt(r.I2*100, 0) + " %</p>");
-  /* pie: heterogeneidad y efecto global, como en los forest plots publicados */
-  const fx0 = co ? 24 : 0, tau = MA.modelo === "aleatorio" ? "τ² = " + fmt(r.tau2, 3) + "; " : "", qTxt = "Q = " + fmt(r.Q, 2) + ", gl = " + r.df + " (p " + pTxt(r.pQ) + ")", i2Txt = "I² = " + fmt(r.I2*100, 0) + " %", glob = "Z = " + fmt(r.z, 2) + " (p " + pTxt(r.pZ) + ")";
-  if(mob){ tx(s, fx0, fy, "Heterogeneidad: Q = " + fmt(r.Q, 2) + ", gl = " + r.df, "ax-s", "start"); tx(s, fx0, fy + 20, tau + "p " + pTxt(r.pQ) + "; " + i2Txt, "ax-s", "start"); tx(s, fx0, fy + 40, "Efecto global: " + glob, "ax-s", "start"); }
-  else { tx(s, fx0, fy, "Heterogeneidad: " + tau + qTxt + "; " + i2Txt, "ax-s", "start"); tx(s, fx0, fy + 20, "Prueba del efecto global: " + glob, "ax-s", "start"); }
+  txs(s, fx0, fy, pie1, "ax-s", "start", lS); txs(s, fx0, fy2, pie2, "ax-s", "start", lS);
   if(co){
     const tip = i=> ()=> "<h5>" + (i + 1) + ". " + esc(CO_FOREST[i].t) + "</h5><p>" + esc(CO_FOREST[i].d(r)) + "</p>";
     const P = [
-      mob ? [W - 12, ty + 18] : [W - 172, 20],
-      mob ? [lab - 10, 20] : [lab - 14, 14],
+      mob ? [W - 11, h2 - fS*0.35] : [W - anchoTx("RR (IC 95 %) · peso", "ax-s ax-b") - 16, h2 - fS*0.35],
+      mob ? [Math.min(lab - 12, anchoTx("Estudio", "ax-s ax-b") + 16), h2 - fS*0.35] : [lab + cw/2 - anchoTx("Intervención", "ax-s ax-b")/2 - 14, h1 - fS*0.35],
       pos.cuad, pos.ic,
       [lx(1), T - 18],
-      [Math.min(lx(r.hi) + 16, x1 + (mob ? -2 : 10)), yd],
-      [10, fy - 4], [10, fy + (mob ? 36 : 16)]
+      [Math.min(lx(r.hi) + 16, x1 + (mob ? 2 : 10)), yd],
+      [10, fy - fS*0.35], [10, fy2 - fS*0.35]
     ];
     P.forEach((p,i)=> llamada(s, p[0], p[1], i + 1, tip(i)));
   }
@@ -1567,39 +1632,73 @@ function redCamino(u, v){
 function redEvidencia(par){ const [u, v] = par.split("-"), dir = redArista(u, v), cam = redCamino(u, v); return { u, v, dir, cam, tipo: dir && cam ? "red" : dir ? "directa" : cam ? "indirecta" : "ninguna" }; }
 const CO_RED = [
   { t:"Nodo", d:"Cada círculo es una intervención; su área es proporcional a los participantes asignados a ella en todos los ensayos." },
-  { t:"Arista", d:"Cada línea une dos intervenciones comparadas de forma directa en al menos un ensayo; su grosor es proporcional al número de ensayos." },
+  { t:"Arista", d:"Cada línea une dos intervenciones comparadas de forma directa en al menos un ensayo; su grosor es proporcional al número de ensayos, que se lee junto a la línea." },
   { t:"Comparación sin arista", d:"Si dos nodos no están unidos, su comparación solo puede estimarse de forma indirecta, a través de un comparador común." }
 ];
+/* Caja que ocupa un texto (para no encimar etiquetas) y prueba de choque entre cajas */
+const cajaTx = (x, y, t, cls, anchor)=>{ const w = anchoTx(t, cls), f = letra(cls), x0 = anchor === "middle" ? x - w/2 : anchor === "end" ? x - w : x; return [x0 - 3, y - f*0.82, x0 + w + 3, y + f*0.28]; };
+const choca = (c, cajas)=> cajas.some(o=> c[0] < o[2] && c[2] > o[0] && c[1] < o[3] && c[3] > o[1]);
 function redSVG(){
-  const W = VW(620, 344), H = VW(380, 340), m = VW(70, 50), px = n=> m + (W - 2*m)*n.x, py = n=> 52 + (H - 96)*n.y;
+  const W = VW(620, 344), fS = letra("ax-s"), H = Math.round(VW(380, 340)*Math.max(1, fS/VW(16.25, 17.75))), m = VW(70, 40); /* con letra grande la red gana altura para que quepan las etiquetas */
+  const px = n=> m + (W - 2*m)*n.x, py = n=> fS + 40 + (H - 2*fS - 80)*n.y;
   const s = svgEl(W, H, "red-svg", "Diagrama de una red de cuatro tratamientos"), ev = redEvidencia(RED.par);
-  const maxK = Math.max(...RED.aristas.map(e=> e.k)), maxN = Math.max(...RED.nodos.map(n=> redPart(n.id)));
+  const maxK = Math.max(...RED.aristas.map(e=> e.k)), maxN = Math.max(...RED.nodos.map(n=> redPart(n.id))), rad = n=> 12 + 22*Math.sqrt(redPart(n.id)/maxN);
   const enCamino = (e)=> ev.cam && ev.cam.some((x,i)=> i && ((ev.cam[i-1] === e.a && x === e.b) || (ev.cam[i-1] === e.b && x === e.a)));
-  RED.aristas.forEach(e=>{
-    const A = redNodo(e.a), B = redNodo(e.b), g = sv("g",{class:"nm-e" + (ev.dir === e ? " nm-dir" : "") + (enCamino(e) ? " nm-cam" : "")}, s);
-    sv("line",{x1:px(A), y1:py(A), x2:px(B), y2:py(B), "stroke-width":2 + 7*e.k/maxK}, g);
-    const mx = (px(A) + px(B))/2, my = (py(A) + py(B))/2, dx = px(B) - px(A), dy = py(B) - py(A), L = Math.hypot(dx, dy) || 1;
-    let nx = -dy/L, ny = dx/L; if(ny > 0 || (ny === 0 && nx < 0)){ nx = -nx; ny = -ny; } /* la etiqueta va del lado de arriba de la línea */
-    tx(g, mx + 18*nx, my + 18*ny + 5, e.k + (e.k === 1 ? " ensayo" : " ensayos"), "ax-s nm-lab", "middle");
-    activable(g, redNodo(e.a).t + " frente a " + redNodo(e.b).t + ": " + e.k + " ensayos");
-    bindTip(g, ()=> "<h5>" + esc(redNodo(e.a).t) + " frente a " + esc(redNodo(e.b).t) + "</h5><p>Evidencia directa: <strong>" + e.k + (e.k === 1 ? " ensayo" : " ensayos") + "</strong> con " + fmt(e.n) + " participantes.</p>");
-  });
+  /* primero lo que no se mueve: los nodos y sus nombres; las etiquetas de las aristas buscan un sitio libre */
+  /* los nombres de los nodos de las esquinas se alinean hacia afuera para que la red use todo el ancho */
+  const ocup = [], nombre = n=>{ const r = rad(n), w = anchoTx(n.t, "ax-s ax-b");
+    if(n.et === "der") return [px(n) + r + 8, py(n) + fS*0.35, "start"];
+    const y = n.et === "arr" ? py(n) - r - 9 : py(n) + r + fS + 4;
+    return px(n) - w/2 < 2 ? [Math.max(2, px(n) - r), y, "start"] : px(n) + w/2 > W - 2 ? [Math.min(W - 2, px(n) + r), y, "end"] : [px(n), y, "middle"]; };
+  RED.nodos.forEach(n=>{ const r = rad(n), nm = nombre(n); ocup.push([px(n) - r, py(n) - r, px(n) + r, py(n) + r], cajaTx(nm[0], nm[1], n.t, "ax-s ax-b", nm[2])); });
+  /* también ocupan sitio las líneas (muestreadas cada pocos píxeles) y las llamadas 1 y 3 */
+  const traza = (u, v, g2)=>{ const L2 = Math.hypot(px(v) - px(u), py(v) - py(u)), k2 = Math.ceil(L2/6); for(let i=0;i<=k2;i++){ const x = px(u) + (px(v) - px(u))*i/k2, y = py(u) + (py(v) - py(u))*i/k2; ocup.push([x - g2, y - g2, x + g2, y + g2]); } };
+  RED.aristas.forEach(e=> traza(redNodo(e.a), redNodo(e.b), 2 + 3.5*e.k/maxK));
+  const P0 = redNodo("P"), rP = rad(P0), b1 = [px(P0) - rP - 6, py(P0) + rP];
+  if(!ev.dir) traza(redNodo(ev.u), redNodo(ev.v), 2);
+  ocup.push([b1[0] - 11, b1[1] - 11, b1[0] + 11, b1[1] + 11]);
+  /* etiquetas de las aristas: «5 ensayos» a un lado de la línea si hay sitio libre para todas; si no, solo el número sobre la línea */
+  const base = ocup.slice(), pAD = {};
+  const ubica = completo=>{ const oc = base.slice(), res = [];
+    for(const e of RED.aristas){
+      const A = redNodo(e.a), B = redNodo(e.b), dx = px(B) - px(A), dy = py(B) - py(A), L = Math.hypot(dx, dy) || 1, et = completo ? e.k + (e.k === 1 ? " ensayo" : " ensayos") : String(e.k);
+      let nx = -dy/L, ny = dx/L; if(ny > 0 || (ny === 0 && nx < 0)){ nx = -nx; ny = -ny; } /* primero se prueba el lado de arriba de la línea */
+      let sel = null;
+      if(completo){ for(const t of [0.5, 0.4, 0.6, 0.3, 0.7, 0.22, 0.78]){ for(const d of [14 + fS*0.5, 18 + fS]){ for(const lado of [1, -1]){ const x = px(A) + dx*t + lado*d*nx, y = py(A) + dy*t + lado*d*ny + fS*0.35, c = cajaTx(x, y, et, "ax-s nm-lab", "middle");
+        if(c[0] >= 0 && c[2] <= W && c[1] >= 0 && c[3] <= H && !choca(c, oc)){ sel = { x, y, c, t, lado }; break; } } if(sel) break; } if(sel) break; }
+        if(!sel) return null; }
+      else { const t = [0.5, 0.42, 0.58, 0.35, 0.65].find(t2=>{ const c = cajaTx(px(A) + dx*t2, py(A) + dy*t2 + fS*0.35, et, "ax-s nm-lab", "middle"); return !choca(c, oc.slice(base.length)); }) || 0.5;
+        const x = px(A) + dx*t, y = py(A) + dy*t + fS*0.35; sel = { x, y, c:cajaTx(x, y, et, "ax-s nm-lab", "middle"), t, lado:1 }; }
+      oc.push(sel.c); sel.e = e; sel.et = et; sel.nx = nx; sel.ny = ny; sel.A = A; sel.dx = dx; sel.dy = dy;
+      if(e.a === "A" && e.b === "P"){ const cw = sel.c[2] - sel.c[0], ch = sel.c[3] - sel.c[1], d2 = 15 + Math.max(cw, ch)/2; /* en modo compacto la llamada se aparta del número, que va sobre la línea */
+        const q = completo ? { x:px(A) + dx*sel.t - sel.lado*18*nx, y:py(A) + dy*sel.t - sel.lado*18*ny } : { x:(sel.c[0] + sel.c[2])/2 - d2*nx, y:(sel.c[1] + sel.c[3])/2 - d2*ny }; sel.b2 = q; oc.push([q.x - 11, q.y - 11, q.x + 11, q.y + 11]); }
+      res.push(sel); }
+    return res; };
+  const etqs = ubica(true) || ubica(false);
+  etqs.forEach(o=>{ const e = o.e, g = sv("g",{class:"nm-e" + (ev.dir === e ? " nm-dir" : "") + (enCamino(e) ? " nm-cam" : "")}, s);
+    sv("line",{x1:px(redNodo(e.a)), y1:py(redNodo(e.a)), x2:px(redNodo(e.b)), y2:py(redNodo(e.b)), "stroke-width":2 + 7*e.k/maxK}, g);
+    if(!/ /.test(o.et)) sv("rect",{x:o.c[0] - 2, y:o.c[1] - 1, width:o.c[2] - o.c[0] + 4, height:o.c[3] - o.c[1] + 2, rx:6, class:"nm-pill"}, g);
+    tx(g, o.x, o.y, o.et, "ax-s nm-lab", "middle"); if(o.b2) Object.assign(pAD, o.b2);
+    const et = e.k + (e.k === 1 ? " ensayo" : " ensayos");
+    activable(g, redNodo(e.a).t + " frente a " + redNodo(e.b).t + ": " + et);
+    bindTip(g, ()=> "<h5>" + esc(redNodo(e.a).t) + " frente a " + esc(redNodo(e.b).t) + "</h5><p>Evidencia directa: <strong>" + et + "</strong> con " + fmt(e.n) + " participantes.</p>"); });
+  /* la llamada 3 va al final: busca un sitio junto a la línea punteada libre de nodos, nombres, etiquetas y de las otras llamadas */
+  const b3 = ev.dir ? null : (()=>{ const U = redNodo(ev.u), V = redNodo(ev.v), libres = ocup.slice(0, 2*RED.nodos.length).concat(etqs.map(o=> o.c), [[b1[0] - 16, b1[1] - 16, b1[0] + 16, b1[1] + 16], [pAD.x - 16, pAD.y - 16, pAD.x + 16, pAD.y + 16]]);
+    for(const t of [0.68, 0.8, 0.56, 0.88, 0.45, 0.35]) for(const off of [-18, 18]){ const x = px(U) + t*(px(V) - px(U)) + off, y = py(U) + t*(py(V) - py(U)); if(x > 11 && x < W - 11 && !choca([x - 11, y - 11, x + 11, y + 11], libres)) return [x, y]; }
+    return [px(U) + 0.68*(px(V) - px(U)) - 18, py(U) + 0.68*(py(V) - py(U))]; })();
   if(!ev.dir){ const U = redNodo(ev.u), V = redNodo(ev.v); sv("line",{x1:px(U), y1:py(U), x2:px(V), y2:py(V), class:"nm-ind"}, s); }
   RED.nodos.forEach(n=>{
-    const r = 12 + 22*Math.sqrt(redPart(n.id)/maxN), g = sv("g",{class:"nm-n" + (n.id === ev.u || n.id === ev.v ? " on" : "")}, s);
+    const r = rad(n), g = sv("g",{class:"nm-n" + (n.id === ev.u || n.id === ev.v ? " on" : "")}, s), nm = nombre(n);
     sv("circle",{cx:px(n), cy:py(n), r:r}, g);
-    tx(g, px(n), py(n) + 5, n.id, "nm-id", "middle");
-    if(n.et === "der") tx(g, px(n) + r + 8, py(n) + 5, n.t, "ax-s ax-b", "start");
-    else tx(g, px(n), n.et === "arr" ? py(n) - r - 9 : py(n) + r + 18, n.t, "ax-s ax-b", "middle");
+    tx(g, px(n), py(n) + letra("nm-id")*0.35, n.id, "nm-id", "middle");
+    tx(g, nm[0], nm[1], n.t, "ax-s ax-b", nm[2]);
     activable(g, n.t + ": " + fmt(redPart(n.id)) + " participantes");
     bindTip(g, ()=> "<h5>" + esc(n.t) + "</h5><p>" + fmt(redPart(n.id)) + " participantes asignados en " + RED.aristas.filter(e=> e.a === n.id || e.b === n.id).reduce((s2,e)=> s2 + e.k, 0) + " ensayos.</p>");
   });
   const tip = i=> ()=> "<h5>" + (i + 1) + ". " + CO_RED[i].t + "</h5><p>" + CO_RED[i].d + "</p>";
-  const P0 = redNodo("P"), A0 = redNodo("A");
-  const rP = 12 + 22*Math.sqrt(redPart("P")/maxN), dAx = px(P0) - px(A0), dAy = py(P0) - py(A0), LA = Math.hypot(dAx, dAy);
-  llamada(s, px(P0) - rP - 6, py(P0) + rP, 1, tip(0));
-  llamada(s, (px(A0) + px(P0))/2 - 18*dAy/LA, (py(A0) + py(P0))/2 + 18*dAx/LA, 2, tip(1));
-  if(!ev.dir){ const U = redNodo(ev.u), V = redNodo(ev.v); llamada(s, px(U) + 0.68*(px(V) - px(U)) - 18, py(U) + 0.68*(py(V) - py(U)), 3, tip(2)); }
+  llamada(s, b1[0], b1[1], 1, tip(0));
+  llamada(s, pAD.x, pAD.y, 2, tip(1));
+  if(b3) llamada(s, b3[0], b3[1], 3, tip(2));
   return s;
 }
 /* Comparación indirecta ajustada de Bucher: log RR(A frente a C) = log RR(A frente a P) − log RR(C frente a P); las varianzas se suman */
@@ -1677,24 +1776,44 @@ const AGREE = [ ["Alcance y objetivo", 3], ["Participación de los implicados", 
 const AG = { evaluadores:2, prom:AGREE.map(()=> 4) };
 const CE = { cn:"12.000.000", cc:"8.000.000", en:"6,2", ec:"5,8", umbral:"" };
 function agreeSVG(sc){
-  const W = VW(780, 344), fila = VW(36, 52), L = VW(230, 8), R = 60, H = 20 + AGREE.length*fila + 30, s = svgEl(W, H, "agree-svg", "Puntaje escalado de cada dominio de AGREE II");
-  const sx = p=> L + (W - L - R)*p;
-  [0, 0.25, 0.5, 0.75, 1].forEach(p=>{ sv("line",{x1:sx(p), x2:sx(p), y1:10, y2:H - 28, class:"grid-l"}, s); tx(s, sx(p), H - 10, fmt(p*100, 0) + " %", "ax-s", "middle"); });
-  AGREE.forEach((d,i)=>{ const y = 14 + i*fila, g = sv("g",{class:"ag-row"}, s), p = sc[i];
-    if(MOB()){ tx(g, L, y + 14, (i + 1) + ". " + d[0], "ax-s ax-b"); sv("rect",{x:L, y:y + 22, width:Math.max(2, sx(p) - L), height:18, rx:3, class:"ag-bar"}, g); tx(g, sx(p) + 6, y + 36, fmt(p*100, 0) + " %", "ax-s ax-b"); }
-    else { tx(g, L - 10, y + 18, (i + 1) + ". " + d[0], "ax-s", "end"); sv("rect",{x:L, y:y + 4, width:Math.max(2, sx(p) - L), height:fila - 12, rx:3, class:"ag-bar"}, g); tx(g, sx(p) + 6, y + 18, fmt(p*100, 0) + " %", "ax-s ax-b"); }
+  const W = VW(780, 344), fS = letra("ax-s"), lS = interl("ax-s"), etq = AGREE.map((d,i)=> (i + 1) + ". " + d[0]);
+  const R = anchoTx("100 %", "ax-s ax-b") + 10, anchoEt = anchoMax(etq, "ax-s"), lado = !MOB() && anchoEt + 18 <= W*0.42; /* etiqueta a la izquierda solo si cabe; si no, encima de la barra */
+  const L = lado ? anchoEt + 18 : anchoTx("0 %", "ax-s")/2 + 4, barra = Math.max(18, fS + 6), sx = p=> L + (W - L - R)*p;
+  const filas = AGREE.map((d,i)=> lado ? { ls:[etq[i]], h:Math.max(VW(36, 52), barra + 12) } : (()=>{ const ls = envuelve(etq[i], "ax-s ax-b", W - L); return { ls, h:ls.length*lS + barra + 12 }; })());
+  const T = 10, H = T + filas.reduce((a2, f)=> a2 + f.h, 0) + fS + 14, s = svgEl(W, H, "agree-svg", "Puntaje escalado de cada dominio de AGREE II");
+  [0, 0.25, 0.5, 0.75, 1].forEach(p=>{ sv("line",{x1:sx(p), x2:sx(p), y1:T, y2:H - fS - 12, class:"grid-l"}, s); tx(s, sx(p), H - 6, fmt(p*100, 0) + " %", "ax-s", "middle"); });
+  let y = T;
+  AGREE.forEach((d,i)=>{ const g = sv("g",{class:"ag-row"}, s), p = sc[i], f = filas[i];
+    if(lado){ const yb = y + (f.h - barra)/2; tx(g, L - 10, yb + barra/2 + fS*0.35, etq[i], "ax-s", "end"); sv("rect",{x:L, y:yb, width:Math.max(2, sx(p) - L), height:barra, rx:3, class:"ag-bar"}, g); tx(g, sx(p) + 6, yb + barra/2 + fS*0.35, fmt(p*100, 0) + " %", "ax-s ax-b"); }
+    else { txs(g, L, y + fS, f.ls, "ax-s ax-b", "start", lS); const yb = y + f.ls.length*lS + 4; sv("rect",{x:L, y:yb, width:Math.max(2, sx(p) - L), height:barra, rx:3, class:"ag-bar"}, g); tx(g, Math.min(sx(p) + 6, W - R + 4), yb + barra/2 + fS*0.35, fmt(p*100, 0) + " %", "ax-s ax-b"); }
+    y += f.h;
     activable(g, d[0] + ": " + fmt(p*100, 0) + " %"); bindTip(g, ()=> "<h5>Dominio " + (i + 1) + ". " + esc(d[0]) + "</h5><p>" + d[1] + " ítems · puntaje escalado <strong>" + fmt(p*100, 1) + " %</strong></p><p class='tip-links'>" + enlace("https://www.agreetrust.org/resource-centre/agree-ii/", "Instrumento y manual de AGREE II") + "</p>"); });
   return s;
 }
 function planoSVG(dc, de, umbral){
-  const W = VW(520, 344), H = VW(360, 330), cx = W/2, cy = H/2, m = 30, s = svgEl(W, H, "plano-svg", "Plano de costo-efectividad");
-  sv("line",{x1:m, x2:W - m, y1:cy, y2:cy, class:"axis-l"}, s); sv("line",{x1:cx, x2:cx, y1:m, y2:H - m, class:"axis-l"}, s);
-  tx(s, W - m, cy - 8, "Más efectiva →", "ax-s", "end"); tx(s, m, cy + 18, "← Menos efectiva", "ax-s"); tx(s, cx + 8, m + 4, "Más costosa", "ax-s"); tx(s, cx + 8, H - m, "Menos costosa", "ax-s");
-  tx(s, W - m, m + 4, "Más efectiva y más costosa", "ax-s ax-muted", "end"); tx(s, W - m, H - m - 18, "Dominante", "ax-s ax-b pl-dom", "end"); tx(s, m, m + 4, "Dominada", "ax-s ax-b pl-domd");
-  const kx = (W/2 - m - 20)/Math.max(Math.abs(de), 1e-9), ky = (H/2 - m - 20)/Math.max(Math.abs(dc), 1e-9);
+  const W = VW(520, 344), H = VW(360, 330), fS = letra("ax-s"), lS = interl("ax-s"), m = 8, top = lS + 8, bot = H - lS - 6, cx = W/2, cy = (top + bot)/2;
+  const s = svgEl(W, H, "plano-svg", "Plano de costo-efectividad"), ocup = [];
+  sv("line",{x1:m, x2:W - m, y1:cy, y2:cy, class:"axis-l"}, s); sv("line",{x1:cx, x2:cx, y1:top, y2:bot, class:"axis-l"}, s);
+  /* los extremos de los ejes van fuera de los cuadrantes; los nombres de los cuadrantes, en sus esquinas */
+  const pon = (x, y, t, cls, anchor)=>{ tx(s, x, y, t, cls, anchor); ocup.push(cajaTx(x, y, t, cls, anchor)); };
+  pon(cx, fS + 2, "Más costosa", "ax-s", "middle"); pon(cx, H - 6, "Menos costosa", "ax-s", "middle");
+  pon(m, cy + fS + 6, "← Menos efectiva", "ax-s", "start"); pon(W - m, cy + fS + 6, "Más efectiva →", "ax-s", "end");
+  const anchoC = W/2 - m - 16;
+  envuelve("Más efectiva y más costosa", "ax-s ax-muted", anchoC).forEach((l,i)=> pon(W - m, top + fS + 4 + i*lS, l, "ax-s ax-muted", "end"));
+  pon(m, top + fS + 4, "Dominada", "ax-s ax-b pl-domd", "start"); pon(W - m, bot - 8, "Dominante", "ax-s ax-b pl-dom", "end");
+  /* el punto no llega a la esquina: se acerca al centro hasta no tapar el nombre del cuadrante */
+  let kx = 0, ky = 0, pc = null;
+  for(const f of [0.75, 0.65, 0.55, 0.45, 0.35]){
+    kx = f*(W/2 - m)/Math.max(Math.abs(de), 1e-9); ky = f*(cy - top)/Math.max(Math.abs(dc), 1e-9);
+    const qx = cx + de*kx, qy = cy - dc*ky; pc = [qx - 13, qy - 13, qx + 13, qy + 13];
+    if(!choca(pc, ocup)) break; }
+  ocup.push(pc);
   if(umbral > 0){ /* recta costo = umbral × efecto, desde el origen hasta el borde del cuadrante superior derecho */
-    let X = (W/2 - m)/kx, y2 = cy - umbral*X*ky; if(y2 < m){ X = (cy - m)/(umbral*ky); y2 = m; }
-    const x2 = cx + X*kx; sv("line",{x1:cx, y1:cy, x2:x2, y2:y2, class:"pl-umbral"}, s); tx(s, x2 - 4, y2 + 16, "Umbral", "ax-s", "end"); }
+    let X = (W/2 - m)/kx, y2 = cy - umbral*X*ky; if(y2 < top){ X = (cy - top)/(umbral*ky); y2 = top; }
+    const x2 = cx + X*kx; sv("line",{x1:cx, y1:cy, x2:x2, y2:y2, class:"pl-umbral"}, s);
+    let sitio = null; for(const t of [1, 0.85, 0.7, 0.55]){ for(const [dx, dy, an] of [[-6, fS + 6, "end"], [8, fS*0.35, "start"], [-6, -8, "end"]]){ const x = cx + (x2 - cx)*t + dx, y = cy + (y2 - cy)*t + dy, c = cajaTx(x, y, "Umbral", "ax-s", an);
+      if(c[0] >= 0 && c[2] <= W && c[1] >= top && c[3] <= cy && !choca(c, ocup)){ sitio = [x, y, an]; break; } } if(sitio) break; }
+    if(sitio) tx(s, sitio[0], sitio[1], "Umbral", "ax-s", sitio[2]); }
   const px = cx + de*kx, py = cy - dc*ky, g = sv("g",{class:"pl-pt"}, s); sv("circle",{cx:px, cy:py, r:9}, g);
   activable(g, "Nueva frente al comparador"); bindTip(g, ()=> "<h5>Nueva frente al comparador</h5><p>Δ costo: " + fmt(dc) + "</p><p>Δ efecto: " + fmt(de, 2) + " AVAC</p>");
   return s;
@@ -1891,14 +2010,18 @@ function evaluacion(){
   const crit = el("div"), barra = el("div",{class:"chart-box"});
   b.appendChild(barra); b.appendChild(crit);
   function pesosSVG(){
-    const W = VW(760, 340), H = VW(70, 120), s = svgEl(W, H, "pesos-svg", "Peso de cada evidencia en la nota");
-    let x = 0; const cls = ["pe-0","pe-1","pe-2","pe-3"];
-    E.criterios.forEach((c,i)=>{
-      const w = W*c.peso, g = sv("g",{class:"pe " + cls[i]}, s), nombre = EV.anio === "r2" && c.nombreR2 ? c.nombreR2 : c.nombre;
-      sv("rect",{x:x + 1, y:6, width:w - 2, height:VW(40, 46), rx:6}, g);
-      tx(g, x + w/2, VW(32, 35), fmt(c.peso*100, 0) + " %", "pe-t", "middle");
-      if(MOB()) txs(g, x + 6, 72, M.wrapText(nombre.split(" (")[0].split(":")[0], 9).slice(0,3), "ax-s", "start", 15);
-      activable(g, nombre + ": " + fmt(c.peso*100, 0) + " %"); bindTip(g, ()=> "<h5>" + esc(nombre) + "</h5><p>Peso: <strong>" + fmt(c.peso*100, 0) + " %</strong></p><p>" + esc(EV.anio === "r2" && c.evaluaR2 ? c.evaluaR2 : c.evalua) + "</p>");
+    const W = VW(760, 340), mob = MOB(), lS = interl("ax-s"), fS = letra("ax-s"), bh = Math.max(VW(40, 46), letra("pe-t") + 18), cls = ["pe-0","pe-1","pe-2","pe-3"];
+    const crit = E.criterios.map(c=> ({ c, nombre: EV.anio === "r2" && c.nombreR2 ? c.nombreR2 : c.nombre }));
+    /* en el celular los nombres van en una leyenda debajo de la barra: en las porciones angostas no caben */
+    const ley = mob ? crit.map(o=> envuelve(fmt(o.c.peso*100, 0) + " % · " + o.nombre.split(" (")[0].split(":")[0], "ax-s", W - 24)) : [];
+    const H = 6 + bh + (mob ? 14 + ley.reduce((a2, l)=> a2 + l.length*lS + 8, 0) : 8), s = svgEl(W, H, "pesos-svg", "Peso de cada evidencia en la nota");
+    let x = 0, y = 6 + bh + 14;
+    crit.forEach((o,i)=>{
+      const c = o.c, nombre = o.nombre, w = W*c.peso, g = sv("g",{class:"pe " + cls[i]}, s), et = fmt(c.peso*100, 0) + " %";
+      sv("rect",{x:x + 1, y:6, width:w - 2, height:bh, rx:6}, g);
+      if(anchoTx(et, "pe-t") <= w - 8) tx(g, x + w/2, 6 + bh/2 + letra("pe-t")*0.35, et, "pe-t", "middle");
+      if(mob){ sv("rect",{x:0, y:y, width:14, height:14, rx:3}, g); txs(g, 22, y + fS*0.85, ley[i], "ax-s", "start", lS); y += ley[i].length*lS + 8; }
+      activable(g, nombre + ": " + et); bindTip(g, ()=> "<h5>" + esc(nombre) + "</h5><p>Peso: <strong>" + et + "</strong></p><p>" + esc(EV.anio === "r2" && c.evaluaR2 ? c.evaluaR2 : c.evalua) + "</p>");
       x += w;
     });
     return s;
@@ -1980,39 +2103,59 @@ function familiasSVG(){
     { t:"Observacionales analíticos: comparan grupos", d:["Casos y controles","Cohorte","Estudio transversal analítico"] },
     { t:"Descriptivos: describen casos", d:["Reporte de caso","Serie de casos"] },
     { t:"Guías y evaluaciones económicas", d:["Guía de práctica clínica","Evaluación económica"] } ];
-  const W = VW(560, 340), fila = 30, H = 10 + fam.reduce((a,f)=> a + 24 + f.d.length*fila + 6, 0), s = svgEl(W, H, "fam-svg story-svg", "Los " + DIS.length + " diseños del aula agrupados por familia");
+  const W = VW(560, 340), lT = interl("ax-t"), lK = interl("ax-s ax-b"), fT = letra("ax-t"), fK = letra("ax-s ax-b");
+  const bloques = fam.map(f=> ({ f, tl:envuelve(f.t, "ax-s ax-b", W), ds:f.d.map(nm=> ({ d:disPor(nm), ls:envuelve(disPor(nm).nombre, "ax-t", W - 44) })) }));
+  const H = 6 + bloques.reduce((a, b)=> a + b.tl.length*lK + 6 + b.ds.reduce((a2, x)=> a2 + x.ls.length*lT + 14, 0) + 6, 0), s = svgEl(W, H, "fam-svg story-svg", "Los " + DIS.length + " diseños del aula agrupados por familia");
   let y = 4;
-  fam.forEach((f,j)=>{
-    tx(s, 0, y + 16, f.t, "ax-s ax-b fam-k fam-" + j); y += 24;
-    f.d.forEach(nm=>{ const d = disPor(nm), g = sv("g",{class:"fam-d fam-" + j, "data-cod":d.cod}, s);
-      sv("rect",{x:12, y:y, width:W - 12, height:fila - 6, rx:13}, g); tx(g, 28, y + 18, d.nombre, "ax-t");
-      activable(g, d.nombre); bindTip(g, ()=> "<h5>" + esc(d.nombre) + "</h5><p>" + esc(d.guia) + " · " + esc(d.herramienta) + "</p>" + enlacesDiseno(d) + "<p class='tip-links'><a href='#sec-diseno' data-ir='diseno'>Ver en el árbol de decisión</a></p>"); y += fila; });
+  bloques.forEach((b, j)=>{
+    txs(s, 0, y + fK, b.tl, "ax-s ax-b fam-k fam-" + j, "start", lK); y += b.tl.length*lK + 6;
+    b.ds.forEach(x=>{ const d = x.d, rh = x.ls.length*lT + 8, g = sv("g",{class:"fam-d fam-" + j, "data-cod":d.cod}, s);
+      sv("rect",{x:12, y:y, width:W - 12, height:rh, rx:Math.min(13, rh/2)}, g); txs(g, 28, y + 4 + (lT + fT*0.7)/2, x.ls, "ax-t", "start", lT);
+      activable(g, d.nombre); bindTip(g, ()=> "<h5>" + esc(d.nombre) + "</h5><p>" + esc(d.guia) + " · " + esc(d.herramienta) + "</p>" + enlacesDiseno(d) + "<p class='tip-links'><a href='#sec-diseno' data-ir='diseno'>Ver en el árbol de decisión</a></p>"); y += rh + 6; });
     y += 6;
   });
   return s;
 }
 function matrizSVG(){
-  const W = VW(560, 340), mob = MOB(), fila = mob ? 46 : 34, H = 30 + DIS.length*fila, s = svgEl(W, H, "mat-svg story-svg", "Guía de reporte y herramienta por diseño");
-  const c2 = W*0.44, c3 = W*0.70;
-  if(!mob){ tx(s, 8, 18, "Diseño", "ax-s ax-b"); tx(s, c2, 18, "Guía de reporte", "ax-s ax-b"); tx(s, c3, 18, "Herramienta", "ax-s ax-b"); }
-  else tx(s, 8, 18, "Diseño · guía · herramienta", "ax-s ax-b");
-  DIS.forEach((d,i)=>{ const y = 28 + i*fila, g = sv("g",{class:"mat-r", "data-cod":d.cod}, s);
-    sv("rect",{x:0, y:y, width:W, height:fila - 4, rx:6, class:"mat-bg"}, g);
-    const herr = d.herramienta.replace(/^Lista de JBI.*/, "Lista de JBI"), guia = d.guia.replace(" (series quirúrgicas)","");
-    if(!mob){ tx(g, 8, y + 20, d.nombre.replace("Revisión sistemática o metanálisis","Revisión sistemática").replace("Estudio transversal analítico","Transversal analítico"), "ax-s"); tx(g, c2, y + 20, guia, "ax-s ax-b mat-g"); tx(g, c3, y + 20, herr, "ax-s mat-h"); }
-    else { tx(g, 8, y + 17, d.nombre, "ax-s ax-b"); tx(g, 8, y + 35, guia + " · " + herr, "ax-s mat-h"); }
-    activable(g, d.nombre + ": " + d.guia + "; " + d.herramienta); bindTip(g, ()=> "<h5>" + esc(d.nombre) + "</h5><p>Guía: " + esc(d.guia) + "</p><p>Herramienta: " + esc(d.herramienta) + "</p>" + enlacesDiseno(d)); });
+  const W = VW(560, 340), mob = MOB(), lS = interl("ax-s"), fS = letra("ax-s"), pad = 8, gap = 14;
+  const fil = DIS.map(d=> ({ d, nom: mob ? d.nombre : d.nombre.replace("Revisión sistemática o metanálisis","Revisión sistemática").replace("Estudio transversal analítico","Transversal analítico"),
+    guia: d.guia.replace(" (series quirúrgicas)",""), herr: d.herramienta.replace(/^Lista de JBI.*/, "Lista de JBI") }));
+  const C1 = "ax-s", C2 = "ax-s ax-b mat-g", C3 = "ax-s mat-h", CH = "ax-s ax-b";
+  let cab, xs = [], filas;
+  if(!mob){ /* tres columnas con el ancho de su texto; si no caben, se reparten y el texto pasa a otra línea */
+    const w = [anchoMax(fil.map(f=> f.nom).concat("Diseño"), C1), anchoMax(fil.map(f=> f.guia), C2), anchoMax(fil.map(f=> f.herr), C3)], disp = W - 2*pad - 2*gap, tot = w[0] + w[1] + w[2];
+    /* ninguna columna queda más angosta que su palabra más larga; lo que sobra se descuenta de las que tienen holgura */
+    const minW = [fil.map(f=> f.nom).concat("Diseño"), fil.map(f=> f.guia), fil.map(f=> f.herr)].map((col, i)=> anchoMax(col.flatMap(t=> t.split(/\s+/)), [C1, C2, C3][i]));
+    let c = tot <= disp ? w.map((x, i)=> i === 2 ? x + disp - tot : x) : w.map((x, i)=> Math.max(minW[i], x*disp/tot));
+    const exceso = c.reduce((a, x)=> a + x, 0) - disp, flex = c.map((x, i)=> x - minW[i]), sf = flex.reduce((a, x)=> a + x, 0);
+    if(exceso > 0 && sf > 0) c = c.map((x, i)=> x - exceso*flex[i]/sf);
+    xs = [pad, pad + c[0] + gap, pad + c[0] + c[1] + 2*gap];
+    cab = ["Diseño","Guía de reporte","Herramienta"].map((t, i)=> envuelve(t, CH, c[i]));
+    filas = fil.map(f=> { const ls = [envuelve(f.nom, C1, c[0]), envuelve(f.guia, C2, c[1]), envuelve(f.herr, C3, c[2])]; return { f, ls, h:Math.max(...ls.map(l=> l.length))*lS + 12 }; });
+  } else {
+    cab = [envuelve("Diseño · guía · herramienta", CH, W - 2*pad)];
+    filas = fil.map(f=> { const a = envuelve(f.nom, "ax-s ax-b", W - 2*pad), b = envuelve(f.guia + " · " + f.herr, C3, W - 2*pad); return { f, a, b, h:(a.length + b.length)*lS + 12 }; });
+  }
+  const hc = Math.max(...cab.map(l=> l.length))*lS + 8, H = hc + filas.reduce((a, r)=> a + r.h + 4, 0), s = svgEl(W, H, "mat-svg story-svg", "Guía de reporte y herramienta por diseño");
+  if(!mob) cab.forEach((ls, i)=> txs(s, xs[i], fS + 2, ls, CH, "start", lS)); else txs(s, pad, fS + 2, cab[0], CH, "start", lS);
+  let y = hc;
+  filas.forEach(r=>{ const d = r.f.d, g = sv("g",{class:"mat-r", "data-cod":d.cod}, s), b0 = y + 6 + fS*0.95;
+    sv("rect",{x:0, y:y, width:W, height:r.h, rx:6, class:"mat-bg"}, g);
+    if(!mob){ txs(g, xs[0], b0, r.ls[0], C1, "start", lS); txs(g, xs[1], b0, r.ls[1], C2, "start", lS); txs(g, xs[2], b0, r.ls[2], C3, "start", lS); }
+    else { txs(g, pad, b0, r.a, "ax-s ax-b", "start", lS); txs(g, pad, b0 + r.a.length*lS, r.b, C3, "start", lS); }
+    activable(g, d.nombre + ": " + d.guia + "; " + d.herramienta); bindTip(g, ()=> "<h5>" + esc(d.nombre) + "</h5><p>Guía: " + esc(d.guia) + "</p><p>Herramienta: " + esc(d.herramienta) + "</p>" + enlacesDiseno(d));
+    y += r.h + 4; });
   return s;
 }
 function vancouverSVG(){
   const partes = [ ["Autores","Hopewell S, Chan AW, Collins GS, et al."], ["Título","CONSORT 2025 statement: updated guideline for reporting randomised trials."], ["Revista abreviada","BMJ."], ["Año; volumen: identificador","2025;389:e081123."], ["DOI","doi:10.1136/bmj-2024-081123"] ];
-  const mob = MOB(), W = VW(560, 340);
-  const bloques = partes.map(p=> ({ k:p[0], ls:M.wrapText(p[1], mob ? 32 : 54) })), H = bloques.reduce((a,b)=> a + 36 + b.ls.length*18, 0);
+  const W = VW(560, 340), fK = letra("ax-s ax-b"), lT = interl("ax-t"), fT = letra("ax-t");
+  const lK = interl("ax-s ax-b"), bloques = partes.map(p=> ({ kl:envuelve(p[0], "ax-s ax-b van-k", W - 20), ls:envuelve(p[1], "ax-t", W - 20) })), alto = b=> fK + (b.kl.length - 1)*lK + 4 + b.ls.length*lT + 6, H = bloques.reduce((a,b)=> a + alto(b) + 8, 0);
   const s = svgEl(W, H, "van-svg story-svg", "Partes de una referencia en estilo Vancouver");
   let y = 2;
-  bloques.forEach((p,i)=>{ const g = sv("g",{class:"van-p van-" + i}, s), h = 30 + p.ls.length*18;
-    sv("rect",{x:0, y:y, width:6, height:h - 8, rx:3}, g);
-    tx(g, 18, y + 15, p.k, "ax-s ax-b van-k"); txs(g, 18, y + 35, p.ls, "ax-t", "start", 18); y += h + 6; });
+  bloques.forEach((p,i)=>{ const g = sv("g",{class:"van-p van-" + i}, s), h = alto(p);
+    sv("rect",{x:0, y:y, width:6, height:h, rx:3}, g);
+    txs(g, 18, y + fK, p.kl, "ax-s ax-b van-k", "start", lK); txs(g, 18, y + fK + (p.kl.length - 1)*lK + 4 + fT*0.95, p.ls, "ax-t", "start", lT); y += h + 8; });
   return s;
 }
 function resumen(){

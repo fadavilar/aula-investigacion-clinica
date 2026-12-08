@@ -288,7 +288,8 @@ textarea{ font: inherit; color: var(--text); background: var(--surface); border:
 .fo-row:hover .fo-sq, .fo-row:focus-visible .fo-sq{ fill: var(--primary-2); }
 .ag-form .m-ctrl input{ flex:1 1 auto; accent-color: var(--primary); }
 .ag-bar{ fill: var(--primary); } .ag-row:hover .ag-bar, .ag-row:focus-visible .ag-bar{ fill: var(--primary-2); }
-.ce-grid{ display:grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap:16px; align-items:start; }
+/* el plano recibe tres quintos del ancho: así se dibuja casi a su tamaño y su letra no se encoge */
+.ce-grid{ display:grid; grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); gap:16px; align-items:start; }
 .ce-kpis{ grid-template-columns: minmax(0,1fr); }
 @media (max-width:820px){ .ce-grid{ grid-template-columns: minmax(0,1fr); } }
 .pl-umbral{ stroke: var(--text-muted); stroke-width:2; stroke-dasharray:6 5; }
@@ -500,6 +501,7 @@ a.cita-fm:hover, a.cita-fm:focus-visible{ text-decoration:underline; }
 .nm-e.nm-cam line{ stroke: var(--primary); opacity:.9; }
 .nm-e:hover line, .nm-e:focus-visible line{ opacity:1; }
 .nm-lab{ paint-order: stroke; stroke: var(--surface); stroke-width:4px; }
+.nm-pill{ fill: var(--surface); stroke: var(--border); stroke-width:1; }
 .nm-ind{ stroke: var(--accent); stroke-width:3; stroke-dasharray:7 6; fill:none; }
 .nm-n circle{ fill: var(--surface-2); stroke: var(--text-muted); stroke-width:2; }
 .nm-n.on circle{ fill: color-mix(in srgb, var(--accent) 22%, var(--surface)); stroke: var(--accent); stroke-width:3; }

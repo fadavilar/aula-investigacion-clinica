@@ -133,7 +133,7 @@ function ordenSVG(mob){
   const G = mob
     ? { W:300, xL:0, xR:170, w:130, h:44, y0:100, dy:52, f:12.5, fh:13.5, fs:12, cx:[65,235], cl:17, ch:13, cs:16 }
     : { W:680, xL:40, xR:430, w:210, h:38, y0:70, dy:50, f:14, fh:14, fs:12, cx:[145,535], cl:99, ch:99, cs:99 };
-  const H = G.y0 + 8*G.dy + (mob ? 84 : 12);
+  const H = G.y0 + 8*G.dy + (mob ? 84 : 22);
   /* parte un rótulo en dos líneas si pasa de n caracteres (solo en el celular) */
   const parte = (txt, n)=>{ if(txt.length <= n) return [txt]; const w = txt.split(" "); let a = "", i = 0; while(i < w.length && (a + " " + w[i]).trim().length <= n){ a = (a + " " + w[i]).trim(); i++; } return [a, w.slice(i).join(" ")]; };
   const esc = M.esc || (s=> String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;"));
