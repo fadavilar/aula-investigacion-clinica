@@ -116,6 +116,7 @@ const SECCIONES = [
   { id:"citas", part:"III", toc:"¿Cómo se citan las referencias?", title:"¿Cómo se citan las referencias?", sub:"Mendeley y estilo Vancouver", open:false },
   { id:"orden-articulo", part:"III", toc:"¿En qué orden se escribe?", title:"Se escribe en un orden y se lee en otro", sub:"Orden de construcción frente a orden de presentación del artículo", open:false, subs:[{id:"orden-diagrama",label:"Diagrama"},{id:"orden-tabla",label:"Tabla"},{id:"orden-practica",label:"Para practicar"}] },
   { id:"formato", part:"III", toc:"¿Cómo se presenta el manuscrito?", title:"¿Cómo se presenta el manuscrito?", sub:"Listas de verificación para Word, Excel y PowerPoint", open:false },
+  { id:"publicacion", part:"III", toc:"¿Dónde y cómo se publica?", title:"¿Dónde y cómo se publica tu artículo?", sub:"Elegir la revista, índices de calidad, revistas depredadoras, acceso abierto y cobros, carta de presentación y respuesta a los revisores", open:false, subs:[{id:"publicacion-ruta",label:"El recorrido del manuscrito"},{id:"publicacion-revista",label:"Elegir la revista"},{id:"publicacion-depredadoras",label:"Revistas depredadoras"},{id:"publicacion-acceso",label:"Acceso abierto y cobros"},{id:"publicacion-carta",label:"Carta de presentación"},{id:"publicacion-respuesta",label:"Respuesta a los revisores"},{id:"publicacion-rechazo",label:"Si te rechazan"}] },
   { id:"temas", part:"IV", toc:"¿Qué temas cubre el aula?", title:"¿Qué temas cubre el aula?", sub:"Temas, competencias y fuentes", open:false },
   { id:"recursos", part:"IV", toc:"¿Dónde profundizar?", title:"¿Dónde profundizar?", sub:"Mapas mentales y herramientas", open:false },
   { id:"glosario", part:"IV", toc:"Glosario", title:"Glosario", sub:"Términos del aula, con su fuente", open:false },
@@ -155,6 +156,7 @@ const IDEAS = {
   revision:"La IA acelera tareas; las decisiones y la responsabilidad son del equipo revisor.",
   citas:"Las citas se insertan con un gestor de referencias y cada una se verifica con su DOI o su URL.",
   formato:"Un manuscrito bien presentado usa estilos, numeración automática y datos ordenados.",
+  publicacion:"Publicar bien empieza por elegir bien la revista: alcance adecuado, indexación verificable en la fuente, cobros claros y una respuesta respetuosa a cada revisor.",
   recursos:"Cada mapa mental resume un tema del aula y sirve para repasarlo antes de clase."
 };
 
@@ -1185,6 +1187,188 @@ function formato(){
     return el("label",{class:"chk"},[cb, el("span",null,[t])]);
   })))));
   b.appendChild(grid); upd();
+}
+/* ============================================================ PUBLICACIÓN DEL ARTÍCULO */
+/* Fuentes verificadas: ICMJE (envío, cobros, pseudorrevistas), Think. Check. Submit., Publindex (Minciencias), SJR,
+   guía de Elsevier para autores, Grudniewicz 2019, Noble 2017 y Bourne 2005 (DOI en CONTENIDO.referencias). */
+function plantilla(texto, etiqueta){
+  const out = el("pre",{class:"prompt-out", tabindex:"0"},[texto]), msg = el("span",{class:"muted small", role:"status"});
+  const bt = el("button",{type:"button", class:"btn btn-primary"},[etiqueta]);
+  bt.addEventListener("click", ()=>{ if(navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(texto).then(()=> msg.textContent = "Copiada.", ()=> msg.textContent = "Selecciona el texto y cópialo con Ctrl+C."); else msg.textContent = "Selecciona el texto y cópialo con Ctrl+C."; });
+  return [out, el("div",{class:"tools-row"},[bt, msg])];
+}
+function publicacion(){
+  const b = $("publicacion"), add = n=> b.appendChild(n), ul = arr=> el("ul",null, arr.map(t=> el("li",null, Array.isArray(t) ? t : [t]))), ol = (arr, cls)=> el("ol",{class:cls || "steps"}, arr.map(t=> el("li",null,[t])));
+  /* en pantallas angostas cada fila se apila como tarjeta y cada celda muestra el nombre de su columna */
+  const tablaP = (cab, filas, cls)=>{ const w = M.tabla(cab, filas, "pub-tab " + cls); w.querySelectorAll("tbody tr").forEach(tr=> [...tr.children].forEach((c,i)=> c.setAttribute("data-label", cab[i]))); return w; };
+  const ir = (id, texto)=>{ const bt = el("button",{class:"finding-link", type:"button"},[texto]); bt.addEventListener("click", ()=>{ M.openSection(id); M.scrollSoon("sec-" + id); }); return bt; };
+  add(el("div",{class:"callout"},[ el("p",null,[ el("strong",null,["Ya que llegaste hasta aquí… "]), "Formulaste la pregunta, elegiste el diseño, recogiste los datos y escribiste el manuscrito. Falta el paso que convierte tu trabajo en conocimiento compartido: publicarlo. Esta sección reúne lo que conviene saber antes de someter un artículo por primera vez y lo que sirve cuando los intentos anteriores no funcionaron." ]) ]));
+
+  M.sub(b, "publicacion-ruta", "El recorrido del manuscrito", "De elegir la revista a compartir el artículo publicado. Cada revista tiene su propio proceso; este es el recorrido general que describe la guía de Elsevier para autores.");
+  add(ol([
+    "Elige la revista antes de terminar de escribir: su alcance, su público y su guía para autores definen el formato del manuscrito.",
+    "Prepara el manuscrito según la guía para autores: estructura, extensión, resumen, estilo de referencias, figuras y declaraciones.",
+    "Somételo en la plataforma de la revista con la carta de presentación y los formularios de autoría, conflictos de interés y uso de IA.",
+    "Revisión editorial inicial: el editor decide si el trabajo encaja en la revista y si tiene la calidad suficiente. Aquí puede rechazarse sin enviarlo a pares.",
+    "Revisión por pares: por lo general, dos o tres expertos evalúan el manuscrito y emiten sus comentarios.",
+    "Decisión del editor: aceptar, pedir cambios, rechazar o proponer la transferencia a otra revista de la misma editorial.",
+    "Respuesta y nuevo envío: carta de respuesta punto por punto y manuscrito con los cambios señalados. Es común que haya más de una ronda.",
+    "Pruebas de imprenta y publicación: revísalas con cuidado, porque después solo se corrige con una fe de erratas.",
+    "Difunde el artículo según su licencia y sigue quién lo cita." ]));
+  add(tablaP(["Decisión","Qué significa","Qué hacer"], [
+    ["Aceptación sin cambios","Es poco frecuente en el primer envío.","Revisa las pruebas de imprenta."],
+    ["Revisión menor","El manuscrito está cerca de ser aceptado.","Responde cada punto y reenvía dentro del plazo."],
+    ["Revisión mayor","Hay interés, pero también problemas importantes.","Tómala como una oportunidad: responde todo, con análisis nuevos si los piden, o argumenta con respeto cuando no estés de acuerdo."],
+    ["Rechazo sin revisión","El editor considera que el trabajo no encaja en el alcance o no es prioritario para la revista.","No es un juicio sobre toda tu investigación: revisa el alcance y elige otra revista."],
+    ["Rechazo tras la revisión","Los revisores encontraron problemas que la revista no considera resolubles.","Usa los comentarios para mejorar el manuscrito antes de someterlo a otra revista."],
+    ["Transferencia","La editorial sugiere otra de sus revistas.","Revisa el alcance, la indexación y los cobros de esa revista antes de aceptar."] ], "pub-decisiones"));
+
+  M.sub(b, "publicacion-revista", "¿Dónde publicar? Índices de calidad", "Alcance, público e indicadores: qué mide cada uno y qué no.");
+  add(el("p",null,["La revista adecuada es la que publica trabajos como el tuyo y la que lee el público al que te diriges. Antes de mirar indicadores, lee el alcance de la revista (aims and scope), su guía para autores y varios de sus artículos recientes: si no encuentras estudios parecidos al tuyo, probablemente no es la revista."]));
+  add(tablaP(["Indicador","Quién lo calcula","Qué mide","Cuidado"], [
+    ["Factor de impacto (JIF)","Clarivate, en Journal Citation Reports (Web of Science)","Las citas que reciben en un año los artículos publicados por la revista en los dos años anteriores, divididas por el número de artículos citables de esos dos años.","Describe a la revista, no a tu artículo, y varía mucho entre disciplinas."],
+    ["CiteScore","Elsevier, con datos de Scopus","Las citas de una ventana de cuatro años divididas por los documentos publicados en esos mismos cuatro años.","Cuenta más tipos de documentos que el factor de impacto; no son intercambiables."],
+    ["SJR (SCImago Journal Rank)","SCImago, con datos de Scopus","Las citas de tres años, ponderadas según la revista que cita, divididas por los documentos citables.","Compáralo solo dentro de la misma categoría temática."],
+    ["Cuartil (Q1 a Q4)","JCR o SJR, por categoría temática","La posición de la revista en su categoría: Q1 es el 25 % superior y Q4, el 25 % inferior.","Una revista puede ser Q1 en una categoría y Q2 en otra."],
+    ["Índice h de la revista","SJR, entre otros","El número h de artículos de la revista que tienen al menos h citas cada uno.","Crece con la antigüedad de la revista."] ], "pub-indicadores"));
+  add(el("p",{class:"callout"},[ el("strong",null,["Un indicador no reemplaza la lectura. "]), "La Declaración de San Francisco sobre la evaluación de la investigación (DORA) recomienda evaluar cada trabajo por sus propios méritos y no por el factor de impacto de la revista donde se publicó." ]));
+  add(el("h4",null,["Publindex: las categorías de revistas en Colombia"]));
+  add(el("p",null,["Publindex, de Minciencias, clasifica las revistas para la evaluación de la producción científica en el país. Tiene dos listas que conviene no confundir:"]));
+  add(ul([
+    [ el("strong",null,["Revistas nacionales: "]), "el Índice Bibliográfico Nacional las clasifica en A1, A2, B y C. Las «reconocidas – no clasificadas» cumplen los requisitos editoriales mínimos, pero no los indicadores de impacto. La clasificación vigente resultó de la convocatoria 977 (Publindex 2026) y rige hasta la siguiente convocatoria. ", el("a",{href:"https://scienti.minciencias.gov.co/publindex/#/revistasPublindex/clasificacion", target:"_blank", rel:"noopener"},["Consulta la clasificación"]), "." ],
+    [ el("strong",null,["Revistas extranjeras (homologación): "]), "se clasifican según su cuartil en JCR o en SJR. No se homologan series de libros, memorias de congresos ni títulos cancelados o descontinuados. ", el("a",{href:"https://scienti.minciencias.gov.co/publindex/#/revistasHomologadas/buscador", target:"_blank", rel:"noopener"},["Busca una revista homologada"]), "." ] ]));
+  add(tablaP(["Categoría","Revista extranjera homologada"], [
+    ["A1","Q1 en JCR o en SJR"], ["A2","Q2"], ["B","Q3"], ["C","Q4, o indexada en Index Medicus, PsycINFO o Arts & Humanities Citation Index"] ], "pub-publindex"));
+  add(el("p",{class:"callout callout-warn"},[ el("strong",null,["Estar en una lista no certifica las prácticas editoriales. "]), "Minciencias aclara que la homologación no valida los criterios editoriales ni el sitio web de cada revista. Verificar que envías el manuscrito al sitio oficial es responsabilidad de los autores." ]));
+
+  M.sub(b, "publicacion-depredadoras", "Revistas depredadoras y secuestradas", "Cómo reconocerlas antes de enviarles tu trabajo.");
+  add(el("p",null,["Un consenso internacional (Grudniewicz y colaboradores, 2019) define las revistas depredadoras como entidades que anteponen su propio interés al de la ciencia. Se caracterizan por información falsa o engañosa, prácticas editoriales alejadas de las buenas prácticas, falta de transparencia o invitaciones agresivas e indiscriminadas a publicar."]));
+  add(el("p",null,["El ICMJE las llama también pseudorrevistas: aceptan casi todo lo que reciben, cobran por publicar (a menudo lo informan después de aceptar el artículo), dicen hacer revisión por pares sin hacerla, usan nombres parecidos a los de revistas reconocidas y pueden afirmar, sin serlo, que siguen al ICMJE o a COPE. Quien somete es responsable de evaluar la revista; la WAME publica criterios para identificarlas."]));
+  add(el("div",{class:"grid2"},[
+    el("article",{class:"card"},[ el("h4",null,["Señales de alerta"]), ul([
+      "Te invitan por correo a publicar, con elogios genéricos y plazos muy cortos.",
+      "Prometen aceptación o revisión por pares en pocos días.",
+      "No dicen con claridad cuánto cobran, cuándo ni en qué moneda.",
+      "El nombre imita al de una revista reconocida, o el sitio tiene errores, datos de contacto incompletos o un comité editorial que no puedes verificar.",
+      "Anuncian un factor de impacto o una indexación que no aparece en la fuente oficial (JCR, Scopus, SJR, DOAJ o Publindex)." ]) ]),
+    el("article",{class:"card"},[ el("h4",null,["Revistas secuestradas"]),
+      el("p",null,["Una revista secuestrada es un sitio web falso que copia el nombre, el ISSN o el diseño de una revista legítima para cobrar a los autores. La revista real existe y puede estar bien indexada: el problema es el sitio."]),
+      el("p",null,["Llega al sitio oficial desde la base de indexación (Scopus, SJR, DOAJ o el portal de la editorial), nunca desde un enlace en un correo, y consulta el Hijacked Journal Checker de Retraction Watch."]) ]) ]));
+  const RV_KEY = "aula-revista-v1", rv = store.get(RV_KEY) || {};
+  const RV = [
+    "Tú o tus colegas conocen la revista y han leído artículos suyos.",
+    "El nombre es único y coincide con su ISSN en el portal del ISSN.",
+    "La editorial se identifica con su nombre y datos de contacto verificables.",
+    "La revista explica cómo es su revisión por pares y no garantiza la aceptación ni tiempos muy cortos.",
+    "Sus artículos están indexados o archivados en servicios reconocidos y tienen un identificador persistente, como el DOI.",
+    "Los cobros (cuánto, cuándo, en qué moneda y si hay exenciones) están publicados antes del envío.",
+    "Tiene guía para autores y una política clara de licencias y derechos de autor.",
+    "Tiene una política de conflictos de interés para autores, editores y revisores.",
+    "Si es de acceso abierto, aparece en DOAJ; si dice ser miembro de COPE, lo confirmaste en el sitio de COPE.",
+    "Llegaste al sitio de envío desde Scopus, SJR, DOAJ, Publindex o la editorial, no desde un correo." ];
+  const rvMsg = el("p",{class:"progress", "aria-live":"polite"}), rvBar = el("div",{class:"qz-bar"},[ el("span") ]);
+  const rvUpd = ()=>{ const n = RV.filter((t,i)=> rv[i]).length; rvMsg.textContent = n + " de " + RV.length + " puntos verificados." + (n < RV.length ? " Si alguno queda sin marcar, averigua más o consulta con tu tutor antes de someter." : " La revista pasa la lista; aun así, confirma que su alcance encaja con tu trabajo."); rvBar.firstChild.style.width = (100*n/RV.length) + "%"; };
+  const rvCards = RV.map((t,i)=>{ const cb = el("input",{type:"checkbox"}); cb.checked = !!rv[i]; cb.addEventListener("change", ()=>{ rv[i] = cb.checked; store.set(RV_KEY, rv); rvUpd(); }); return el("label",{class:"chk"},[cb, el("span",null,[t])]); });
+  const rvReset = el("button",{type:"button", class:"btn"},["Empezar con otra revista"]);
+  rvReset.addEventListener("click", ()=>{ RV.forEach((t,i)=>{ rv[i] = false; rvCards[i].querySelector("input").checked = false; }); store.set(RV_KEY, rv); rvUpd(); });
+  add(el("article",{class:"card ofi"},[ el("h4",null,["¿Es confiable tu revista candidata?"]), el("p",{class:"small"},["Lista adaptada de Think. Check. Submit. Tus respuestas quedan guardadas solo en este navegador."]), rvMsg, rvBar ].concat(rvCards, [ el("div",{class:"tools-row"},[rvReset]) ])));
+  rvUpd();
+
+  M.sub(b, "publicacion-acceso", "Acceso abierto, APC y otros cobros", "Quién paga, quién lee y qué derechos conservas.");
+  add(tablaP(["Modelo","Quién lee","Quién paga","Qué revisar"], [
+    ["Suscripción","Quien tiene suscripción o paga por el artículo.","Los lectores o las bibliotecas; el autor suele no pagar.","Si puedes depositar una versión del artículo en un repositorio."],
+    ["Acceso abierto oro","Cualquier persona, gratis.","Con frecuencia el autor, mediante el APC.","Monto, moneda, exenciones y licencia (por ejemplo, CC BY)."],
+    ["Híbrido","Cualquier persona, solo si el autor pagó la apertura.","El autor paga el APC de ese artículo; el resto de la revista sigue por suscripción.","Que pagar no sea un requisito para publicar."],
+    ["Diamante","Cualquier persona, gratis.","Ni el autor ni el lector; la financian instituciones o sociedades científicas.","Muchas revistas de SciELO y Redalyc no cobran al autor; confírmalo en la página de cada revista."],
+    ["Verde (autoarchivo)","Cualquier persona, en un repositorio.","Nadie paga por el depósito.","Qué versión permite depositar la revista y con qué embargo; consúltalo en Open policy finder."] ], "pub-acceso"));
+  add(el("div",{class:"grid2"},[
+    el("article",{class:"card"},[ el("h4",null,["Los cobros que puedes encontrar"]), ul([
+      "APC (cargo por procesamiento del artículo): se paga cuando el artículo es aceptado, para publicarlo en acceso abierto.",
+      "Cargo por envío: algunas revistas cobran por evaluar el manuscrito, aunque luego lo rechacen.",
+      "Cargos por página, por figuras en color o por material adicional, más frecuentes en revistas de suscripción.",
+      "Exenciones y descuentos: algunas editoriales los ofrecen según el país de los autores o por solicitud. Pídelos antes de someter, no después de la aceptación.",
+      "Acuerdos institucionales: pregunta en la biblioteca de tu institución si hay acuerdos con editoriales que cubran el APC." ]) ]),
+    el("article",{class:"card"},[ el("h4",null,["Antes de pagar"]),
+      el("p",null,["El ICMJE pide que las revistas publiquen sus cobros en un lugar fácil de encontrar antes del envío. Un cobro que aparece solo después de la aceptación es una señal de alerta."]),
+      el("p",null,["Pagar no compra calidad: un APC alto no garantiza una buena revista, y una revista que no cobra puede ser excelente. Incluye el costo de publicación en el presupuesto del proyecto desde el protocolo."]) ]) ]));
+
+  M.sub(b, "publicacion-carta", "La carta de presentación", "Lo que el editor necesita saber, en una página.");
+  add(el("p",null,["La carta de presentación (o el formulario de envío) acompaña al manuscrito. Según el ICMJE, debe incluir:"]));
+  add(ul([
+    "Una declaración sobre envíos o informes previos del mismo trabajo que pudieran considerarse publicación redundante.",
+    "Las relaciones financieras o de otro tipo que puedan generar conflicto de interés, si no van en el manuscrito o en un formulario aparte.",
+    "Una declaración de autoría: todos los autores leyeron y aprobaron el manuscrito y cumplen los criterios de autoría.",
+    "Los datos de contacto del autor de correspondencia.",
+    "Cualquier preocupación que se haya planteado sobre la conducción del estudio y el tipo de artículo que se somete.",
+    "Si el manuscrito fue rechazado en otra revista, puede ayudar adjuntar los comentarios previos y tus respuestas." ]));
+  add(el("p",null,["Agrega, en dos o tres frases, qué pregunta respondes, qué encontraste y por qué les interesa a los lectores de esa revista. Escríbela en el idioma de la revista y dirígela al editor por su nombre cuando lo conozcas. Para declarar el uso de IA, revisa ", ir("ia-ajuste", "la IA como revisora, no como autora"), "."]));
+  plantilla([
+    "[Ciudad], [fecha]",
+    "",
+    "Dr(a). [nombre del editor o editora]",
+    "Editor(a) jefe, [nombre de la revista]",
+    "",
+    "Estimado(a) Dr(a). [apellido]:",
+    "",
+    "Le presentamos el manuscrito «[título]», un [tipo de artículo según la guía para autores], para su consideración en [revista].",
+    "",
+    "[Una o dos frases: la pregunta y por qué importa.] [Una frase: el hallazgo principal, con su cifra clave.] [Una frase: por qué encaja en el alcance de la revista y a qué lectores les sirve.]",
+    "",
+    "Declaramos que:",
+    "- El manuscrito es original, no se ha publicado y no está en evaluación en otra revista. [Si hay un preprint o un resumen presentado en un congreso, indíquelo.]",
+    "- Todos los autores leímos y aprobamos la versión enviada y cumplimos los criterios de autoría del ICMJE.",
+    "- [Conflictos de interés, o «Los autores declaramos no tener conflictos de interés».]",
+    "- [Fuente de financiación.]",
+    "- [Aprobación del comité de ética y registro del estudio, si aplica.]",
+    "- [Uso de herramientas de IA y para qué, si aplica.]",
+    "",
+    "Autor(a) de correspondencia: [nombre, afiliación y correo].",
+    "",
+    "Cordialmente,",
+    "[Nombre]" ].join("\n"), "Copiar la plantilla").forEach(add);
+
+  M.sub(b, "publicacion-respuesta", "La respuesta a los revisores", "La carta de respuesta (rebuttal letter): diez reglas para responder punto por punto.");
+  add(el("p",null,["Una revisión mayor no es un rechazo: es una invitación a mejorar. La carta de respuesta acompaña al manuscrito corregido y debe permitir que el editor y los revisores verifiquen cada cambio sin tener que buscarlo. Estas reglas resumen las de Noble (2017):"]));
+  add(ol([
+    "Empieza con un resumen breve de los cambios principales y luego copia todos los comentarios, sin omitir ninguno.",
+    "Sé cortés: agradece el tiempo de los revisores, aunque algún comentario te parezca injusto.",
+    "Asume la responsabilidad: si el revisor no entendió algo, probablemente el texto no era claro.",
+    "Haz que la respuesta se entienda sola: cita el texto nuevo en lugar de escribir solo «se corrigió».",
+    "Responde a cada punto, incluidos los que decides no cambiar.",
+    "Usa la tipografía para orientar: numera los comentarios y distingue con formato el comentario, tu respuesta y el texto nuevo.",
+    "Empieza cada respuesta con una contestación directa (sí, no o hecho) y después explica.",
+    "Cuando sea posible, haz lo que pide el revisor; si no estás de acuerdo, argumenta con datos, referencias y respeto.",
+    "Di con exactitud qué cambiaste y dónde (página y líneas).",
+    "Si hace falta, escríbela dos veces: una para desahogarte y otra, la que envías." ]));
+  add(tablaP(["Comentario","Respuesta","Cambio en el manuscrito"], [
+    ["R1.1 «No se justifica el tamaño de la muestra.»","Gracias por la observación. Agregamos el cálculo con sus supuestos.","Métodos, página 6, líneas 112 a 118: «Se calculó una muestra de…»"],
+    ["R2.3 «Falta un análisis de sensibilidad.»","Hecho. Repetimos el análisis excluyendo los estudios con alto riesgo de sesgo; la conclusión no cambia.","Resultados, página 9, líneas 201 a 206, y tabla suplementaria 4."] ], "pub-respuesta"));
+  plantilla([
+    "Respuesta a los revisores. Manuscrito [número]: «[título]»",
+    "",
+    "Agradecemos al editor y a los revisores sus comentarios. Los cambios principales son: [dos o tres frases]. A continuación respondemos cada comentario; los cambios están resaltados en el manuscrito.",
+    "",
+    "Revisor 1",
+    "Comentario 1.1: [copia textual del comentario]",
+    "Respuesta: [sí, no o hecho, y por qué]",
+    "Cambio: [página y líneas] «[texto nuevo]»",
+    "",
+    "Comentario 1.2: …" ].join("\n"), "Copiar la plantilla").forEach(add);
+
+  M.sub(b, "publicacion-rechazo", "Si te rechazan", "Qué hacer después de uno o de varios intentos fallidos.");
+  add(el("p",null,["El rechazo es parte normal de publicar y casi todos los autores lo viven (Bourne, 2005). Lo que cambia el resultado es qué haces con él:"]));
+  add(ol([
+    "Lee la carta y los comentarios, déjalos reposar un día y luego clasifícalos: alcance, método, análisis, redacción o formato.",
+    "Si fue un rechazo sin revisión, casi siempre se debe al alcance o a la prioridad de la revista: busca una cuyo alcance y artículos recientes se parezcan a tu trabajo.",
+    "Si hubo revisión por pares, corrige lo que señalaron los revisores antes de someter a otra revista; es posible que el nuevo revisor piense igual.",
+    "Ajusta el manuscrito a la guía para autores de la nueva revista: extensión, resumen, referencias y figuras.",
+    "Si la editorial te ofrece la transferencia, valórala: puede ahorrar tiempo, pero revisa el alcance y los cobros de la otra revista.",
+    "Somete a una sola revista a la vez: el ICMJE pide no enviar el mismo manuscrito a dos revistas al mismo tiempo.",
+    "Si la política de la revista lo permite, considera publicar un preprint para que el trabajo sea visible mientras se evalúa.",
+    "Pide a un colega con experiencia que lea el manuscrito como lo haría un revisor, y acepta invitaciones a revisar: es una de las mejores escuelas para escribir.",
+    "No resuelvas la frustración en una revista depredadora: lo que se publica ahí cuenta como publicado, ya no podrás llevarlo a una revista seria y puede quedar poco visible." ]));
+  add(el("p",{class:"callout"},[ el("strong",null,["Las reglas de Bourne, en una línea. "]), "Lee mucho, sé objetivo con tu propio trabajo, aprende a vivir con el rechazo, empieza a escribir desde que tienes la idea, decide pronto dónde publicar y recuerda que la calidad lo es todo." ]));
+  add(el("p",{class:"callout"},[ el("strong",null,["Cierre del recorrido. "]), "Con esta sección se completa el ciclo del aula: de una duda clínica a una pregunta, de la pregunta a un protocolo, del protocolo a los datos y de los datos a un artículo que otros pueden leer, criticar y usar." ]));
 }
 function temas(){
   const b = $("temas");
@@ -2245,7 +2429,7 @@ M.iniciar({
   contenido: C, secciones: SECCIONES, partes: PARTES, ideas: IDEAS,
   entidad: { nombre:"diseño", inicial:null, valida: cod=> !!disCod(cod) },
   render(){ perfilesAutor(); resumen(); alcance("conjunta", "conjunta-alcance"); alcance("r1", "r1-alcance"); alcance("r2", "r2-alcance"); evaluacion();
-    const F = window.AULA_FORM; if(F){ [["C","conjunta"],["R1","r1"],["R2","r2"]].forEach(x=>{ F.evaluar($(x[1] + "-preguntas"), x[0]); F.entregas($(x[1] + "-entregas"), x[0]); }); F.docente($("docente")); F.articulos($("articulos")); } temas(); pregunta(); const AM = window.AULA_METODO; if(AM){ AM.finer($("finer")); } diseno(); muestra(); variables(); protocolo(); practica(); efecto(); pronostico(); diagnostica(); metanalisis(); guias(); revision(); if(AM) AM.iaAjuste($("ia-ajuste")); avance(); citas(); if(AM){ AM.orden($("orden-articulo")); AM.fuentes($("fuentes-metodo")); } formato(); recursos(); if(AM) ["finer","orden-articulo","ia-ajuste","fuentes-metodo"].forEach(id=> $(id).querySelectorAll("p, li, dd, blockquote").forEach(n=> n.dataset.dec = "1")); /* sin enlaces automáticos: el módulo solo enlaza sus fuentes [n] */ enlazar(document.getElementById("accordion")); },
+    const F = window.AULA_FORM; if(F){ [["C","conjunta"],["R1","r1"],["R2","r2"]].forEach(x=>{ F.evaluar($(x[1] + "-preguntas"), x[0]); F.entregas($(x[1] + "-entregas"), x[0]); }); F.docente($("docente")); F.articulos($("articulos")); } temas(); pregunta(); const AM = window.AULA_METODO; if(AM){ AM.finer($("finer")); } diseno(); muestra(); variables(); protocolo(); practica(); efecto(); pronostico(); diagnostica(); metanalisis(); guias(); revision(); if(AM) AM.iaAjuste($("ia-ajuste")); avance(); citas(); if(AM){ AM.orden($("orden-articulo")); AM.fuentes($("fuentes-metodo")); } formato(); publicacion(); recursos(); if(AM) ["finer","orden-articulo","ia-ajuste","fuentes-metodo"].forEach(id=> $(id).querySelectorAll("p, li, dd, blockquote").forEach(n=> n.dataset.dec = "1")); /* sin enlaces automáticos: el módulo solo enlaza sus fuentes [n] */ enlazar(document.getElementById("accordion")); },
   indice(){
     return DIS.map(d=> ({ type:"Diseño", label:d.nombre, detail:d.guia + " · " + d.herramienta, sec:"diseno", anchor:"diseno-selector", cod:d.cod }))
       .concat(MU.calculadoras.map(h=> ({ type:"Tamaño de muestra", label:h.t, detail:"Hoja " + h.hoja + " del Excel", sec:"muestra", anchor:"muestra-calculadora" })))

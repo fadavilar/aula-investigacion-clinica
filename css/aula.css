@@ -511,3 +511,13 @@ a.cita-fm:hover, a.cita-fm:focus-visible{ text-decoration:underline; }
 .nm-res th, .nm-res td{ background: var(--primary-tint); }
 .nm-pasos{ padding-left:1.6em; display:grid; gap:8px; line-height:1.55; }
 .nm-pasos li::marker{ font-weight:800; color: var(--primary); }
+
+/* Publicación: tablas que se apilan como tarjetas en pantallas angostas */
+@media (max-width:640px){
+  .pub-tab thead{ display:none; }
+  .pub-tab, .pub-tab tbody, .pub-tab tr, .pub-tab th, .pub-tab td{ display:block; width:100%; min-width:0; }
+  .pub-tab tr{ border:1px solid var(--border); border-radius:12px; padding:10px 12px; margin:0 0 10px; }
+  .pub-tab th, .pub-tab td{ border:none !important; padding:0 0 6px !important; text-align:left; }
+  .pub-tab tbody th{ width:100%; font-size:1.02em; color: var(--text); padding-bottom:8px !important; }
+  .pub-tab td[data-label]::before{ content: attr(data-label); display:block; font-size:.78rem; font-weight:700; color: var(--text-muted); }
+}

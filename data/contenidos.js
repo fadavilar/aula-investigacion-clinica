@@ -3,7 +3,7 @@ window.APP = {
   meta: {
     titulo: 'Aula de investigación clínica',
     subtitulo: 'Lectura crítica, revisiones sistemáticas con apoyo de IA, gestores de referencias y normas ofimáticas',
-    version: '0.10.0',
+    version: '0.11.0',
     actualizado: '2026-12-08',
     autor: 'Fabian Antonio Dávila Ramírez'
   },
@@ -155,7 +155,13 @@ window.APP = {
       { t: 'Recomendaciones del ICMJE', u: 'https://www.icmje.org/recommendations/' },
       { t: 'Soporte de Microsoft', u: 'https://support.microsoft.com' } ] },
     { tema: 'Redacción científica y ética de la publicación', competencia: 'Estructurar un manuscrito (IMRAD), respetar criterios de autoría y declarar el uso de IA.', fuentes: [
-      { t: 'Recomendaciones del ICMJE', u: 'https://www.icmje.org/recommendations/' } ] }
+      { t: 'Recomendaciones del ICMJE', u: 'https://www.icmje.org/recommendations/' } ] },
+    { tema: 'Publicación del artículo: revista, cobros y revisión por pares', competencia: 'Elegir una revista por su alcance e indexación verificable, reconocer revistas depredadoras, entender el acceso abierto y sus cobros, y redactar la carta de presentación y la respuesta a los revisores.', fuentes: [
+      { t: 'Think. Check. Submit.', u: 'https://thinkchecksubmit.org/journals/' },
+      { t: 'Publindex (Minciencias)', u: 'https://scienti.minciencias.gov.co/publindex/#/revistasPublindex/clasificacion' },
+      { t: 'SCImago Journal & Country Rank', u: 'https://www.scimagojr.com/' },
+      { t: 'ICMJE: envío del manuscrito', u: 'https://www.icmje.org/recommendations/browse/manuscript-preparation/sending-the-submission.html' },
+      { t: 'Noble 2017: respuesta a los revisores', u: 'https://doi.org/10.1371/journal.pcbi.1005730' } ] }
   ],
 
   /* Selector de diseño del capítulo de lectura crítica. */
