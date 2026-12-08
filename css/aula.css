@@ -446,3 +446,38 @@ a.cita-fm:hover, a.cita-fm:focus-visible{ text-decoration:underline; }
 .fm-list .fm-k{ display:block; margin-top:3px; }
 .fm-aviso{ margin-top:14px; }
 @media print{ .fm-list a::after{ content:""; } }
+
+/* ===== Tamaño de muestra: tabla de sensibilidad y tipos de muestreo ===== */
+.sens-ctrl{ display:grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 0 16px; }
+.sens-ctrl .m-field{ margin-bottom:8px; }
+.sens-ctrl select, .sens-ctrl input{ width:100%; }
+.sens-scroll{ overflow-x:auto; }
+.sens-tab{ border-collapse:collapse; width:100%; font-variant-numeric: tabular-nums; font-size:.92rem; }
+.sens-tab caption{ caption-side:top; text-align:left; font-size:.8rem; color: var(--text-muted); padding: 0 0 6px; line-height:1.35; }
+.sens-tab th, .sens-tab td{ border:1px solid var(--border); padding:5px 7px; text-align:right; }
+.sens-tab thead th, .sens-tab tbody th{ background: var(--surface-2); font-weight:600; }
+.sens-tab td{ font-weight:700; color: var(--text); }
+.sens-esq{ font-size:.72rem; color: var(--text-muted); text-align:left !important; line-height:1.25; font-weight:600; }
+.sens-in{ display:inline-flex; align-items:center; gap:3px; white-space:nowrap; }
+.sens-tab th input{ width:3.9em; padding:3px 5px; text-align:right; }
+.sens-lec{ font-size:.86rem; line-height:1.45; margin:8px 0 0; }
+.story-frame.on:has(.sens){ pointer-events:auto; overflow:auto; }
+.story-frame:not(.on):has(.sens){ visibility:hidden; transition: opacity .45s ease, visibility 0s linear .45s; }
+.story-stack .story-frame:has(.sens){ visibility:visible; }
+@media (min-width:641px) and (max-width:760px){ .story-steps{ pointer-events:none; } .story-card{ pointer-events:auto; } }
+.mt-sel{ max-width: 520px; }
+.mt-sel select{ width:100%; font-size:1rem; }
+.mt-ficha{ margin: 6px 0 18px; }
+.mt-card p{ margin:0; line-height:1.5; }
+.mt-h{ margin: 20px 0 8px; }
+.mt-fx{ font-family: "Cambria Math", "STIX Two Math", Georgia, serif; margin: 6px 0; line-height:1.6; overflow-wrap:anywhere; }
+.m-ayuda{ display:block; font-size:.84rem; color: var(--text-muted); margin-top:4px; line-height:1.4; }
+.m-inputs select{ width:100%; max-width: 100%; }
+.mt-sub{ margin-top:16px; }
+.mt-estr{ margin: 6px 0 14px; }
+.mt-estr-f{ display:grid; grid-template-columns: minmax(0,1.4fr) minmax(0,1fr) auto; gap:8px; margin-bottom:6px; }
+.mt-estr-f input{ min-width:0; }
+.mt-nota{ font-size:.92rem; line-height:1.5; }
+@media (max-width:640px){ .sens-tab{ font-size:.84rem; } .sens-tab th, .sens-tab td{ padding:4px 4px; } .sens-tab th input{ width:3.1em; padding:2px 3px; } .sens-esq{ font-size:.64rem; } }
+@media print{ .sens-tab th input{ border:none; } }
+

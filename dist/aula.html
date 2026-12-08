@@ -2119,6 +2119,41 @@ a.cita-fm:hover, a.cita-fm:focus-visible{ text-decoration:underline; }
 .fm-aviso{ margin-top:14px; }
 @media print{ .fm-list a::after{ content:""; } }
 
+/* ===== Tamaño de muestra: tabla de sensibilidad y tipos de muestreo ===== */
+.sens-ctrl{ display:grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 0 16px; }
+.sens-ctrl .m-field{ margin-bottom:8px; }
+.sens-ctrl select, .sens-ctrl input{ width:100%; }
+.sens-scroll{ overflow-x:auto; }
+.sens-tab{ border-collapse:collapse; width:100%; font-variant-numeric: tabular-nums; font-size:.92rem; }
+.sens-tab caption{ caption-side:top; text-align:left; font-size:.8rem; color: var(--text-muted); padding: 0 0 6px; line-height:1.35; }
+.sens-tab th, .sens-tab td{ border:1px solid var(--border); padding:5px 7px; text-align:right; }
+.sens-tab thead th, .sens-tab tbody th{ background: var(--surface-2); font-weight:600; }
+.sens-tab td{ font-weight:700; color: var(--text); }
+.sens-esq{ font-size:.72rem; color: var(--text-muted); text-align:left !important; line-height:1.25; font-weight:600; }
+.sens-in{ display:inline-flex; align-items:center; gap:3px; white-space:nowrap; }
+.sens-tab th input{ width:3.9em; padding:3px 5px; text-align:right; }
+.sens-lec{ font-size:.86rem; line-height:1.45; margin:8px 0 0; }
+.story-frame.on:has(.sens){ pointer-events:auto; overflow:auto; }
+.story-frame:not(.on):has(.sens){ visibility:hidden; transition: opacity .45s ease, visibility 0s linear .45s; }
+.story-stack .story-frame:has(.sens){ visibility:visible; }
+@media (min-width:641px) and (max-width:760px){ .story-steps{ pointer-events:none; } .story-card{ pointer-events:auto; } }
+.mt-sel{ max-width: 520px; }
+.mt-sel select{ width:100%; font-size:1rem; }
+.mt-ficha{ margin: 6px 0 18px; }
+.mt-card p{ margin:0; line-height:1.5; }
+.mt-h{ margin: 20px 0 8px; }
+.mt-fx{ font-family: "Cambria Math", "STIX Two Math", Georgia, serif; margin: 6px 0; line-height:1.6; overflow-wrap:anywhere; }
+.m-ayuda{ display:block; font-size:.84rem; color: var(--text-muted); margin-top:4px; line-height:1.4; }
+.m-inputs select{ width:100%; max-width: 100%; }
+.mt-sub{ margin-top:16px; }
+.mt-estr{ margin: 6px 0 14px; }
+.mt-estr-f{ display:grid; grid-template-columns: minmax(0,1.4fr) minmax(0,1fr) auto; gap:8px; margin-bottom:6px; }
+.mt-estr-f input{ min-width:0; }
+.mt-nota{ font-size:.92rem; line-height:1.5; }
+@media (max-width:640px){ .sens-tab{ font-size:.84rem; } .sens-tab th, .sens-tab td{ padding:4px 4px; } .sens-tab th input{ width:3.1em; padding:2px 3px; } .sens-esq{ font-size:.64rem; } }
+@media print{ .sens-tab th input{ border:none; } }
+
+
 </style>
 
 <meta property="og:title" content="Aula de investigación clínica">
@@ -2287,8 +2322,8 @@ window.APP = {
   meta: {
     titulo: 'Aula de investigación clínica',
     subtitulo: 'Lectura crítica, revisiones sistemáticas con apoyo de IA, gestores de referencias y normas ofimáticas',
-    version: '0.7.0',
-    actualizado: '2026-12-07',
+    version: '0.8.0',
+    actualizado: '2026-12-08',
     autor: 'Fabian Antonio Dávila Ramírez'
   },
 
@@ -2647,6 +2682,63 @@ window.APP = {
              { k: 'v1', s: 's₁²', l: 'Varianza del grupo 1', v: 23.2, min: 0.01, max: 100000, step: 0.1, tipo: 'dec' },
              { k: 'v2', s: 's₂²', l: 'Varianza del grupo 2', v: 23.2, min: 0.01, max: 100000, step: 0.1, tipo: 'dec' },
              { k: 'dif', s: 'x̄₁ − x̄₂', l: 'Diferencia propuesta entre los promedios', v: 2.5, min: 0.001, max: 100000, step: 0.1, tipo: 'dec' } ] }
+    ],
+    /* Tipos de muestreo y casos especiales de la sección «¿Cuántos participantes necesitas?». Las marcas [n] remiten a fuentesMetodo. */
+    tipos: [
+      { id: 'simple', grupo: 'Probabilístico', t: 'Aleatorio simple',
+        def: 'Cada persona del listado completo de la población (el marco muestral) tiene la misma probabilidad de ser elegida; se sortea con una lista de números aleatorios [9].',
+        ej: 'Estimar la prevalencia de hipertensión no controlada en los pacientes inscritos en un programa de enfermedades crónicas.',
+        cuid: 'Necesitas el listado completo y actualizado de la población.' },
+      { id: 'sistematico', grupo: 'Probabilístico', t: 'Sistemático (por intervalo)',
+        def: 'Se elige a una persona cada cierto intervalo fijo (k), a partir de un arranque al azar. Si las personas llegan en orden a un mismo sitio, a veces no hace falta el listado completo [9].',
+        ej: 'Estimar la proporción de egresos con conciliación de medicamentos, revisando una de cada k historias clínicas del año.',
+        cuid: 'Si el listado sigue un ciclo que coincide con el intervalo (turnos, días de la semana), la muestra se sesga.' },
+      { id: 'estratificado', grupo: 'Probabilístico', t: 'Estratificado',
+        def: 'La población se divide en subgrupos homogéneos (estratos), como sexo, edad o servicio, y se sortea dentro de cada uno. Así los grupos pequeños quedan representados [9].',
+        ej: 'Estimar la cobertura de vacunación contra influenza en mayores de 60 años atendidos en tres servicios, con representación de cada servicio.',
+        cuid: 'Aquí se usa asignación proporcional: cada estrato aporta según su tamaño. Si necesitas una estimación precisa dentro de cada estrato, calcula la muestra de cada uno por separado.' },
+      { id: 'conglomerados', grupo: 'Probabilístico', t: 'Por conglomerados o en varias etapas',
+        def: 'Se sortean grupos naturales (colegios, barrios, consultorios) y después personas dentro de ellos; se usa cuando no existe un listado de todas las personas. Cuando la selección pasa por varias etapas se llama polietápico [9].',
+        ej: 'Estimar la prevalencia de anemia en escolares de un municipio, sorteando primero colegios y luego estudiantes.',
+        cuid: 'Las personas de un mismo conglomerado se parecen entre sí: eso reduce la información y obliga a aumentar la muestra con el efecto de diseño. Aumentar el número de conglomerados rinde más que aumentar las personas por conglomerado [10].' },
+      { id: 'consecutivo', grupo: 'No probabilístico', t: 'Consecutivo o por conveniencia',
+        def: 'Se incluye a todas las personas que cumplen los criterios a medida que llegan, durante un periodo, hasta completar la muestra. Es el muestreo más usado en investigación clínica, pero no garantiza que todos tengan la misma probabilidad de ser elegidos [9].',
+        ej: 'Describir la frecuencia de delirium en los mayores de 65 años que ingresan a hospitalización durante seis meses.',
+        cuid: 'La fórmula da la precisión esperada, pero no corrige el sesgo de selección: describe bien a quienes llegan a ese servicio, no necesariamente a toda la población.' },
+      { id: 'intencional', grupo: 'No probabilístico', t: 'Intencional (por juicio)',
+        def: 'Los investigadores eligen a quienes tienen las características o la experiencia que el estudio necesita [9]. Es el muestreo no probabilístico más usado en investigación cualitativa, y su tamaño suele justificarse con la saturación [11].',
+        ej: 'Comprender cómo deciden los pacientes con insuficiencia cardiaca suspender un medicamento, eligiendo a quienes lo han suspendido.',
+        cuid: 'No sirve para estimar prevalencias: describe y explica experiencias.' },
+      { id: 'bola', grupo: 'No probabilístico', t: 'Bola de nieve',
+        def: 'Cada participante invita a otras personas de la misma población. Se usa cuando la población es difícil de ubicar en un solo lugar [9].',
+        ej: 'Explorar las barreras de acceso a la atención en salud de personas en situación de calle.',
+        cuid: 'Las redes de los primeros participantes marcan la muestra: diversifica los puntos de partida.' },
+      { id: 'cualitativo', grupo: 'Casos especiales', t: 'Diseños cualitativos',
+        def: 'En los diseños cualitativos el tamaño no se calcula con una fórmula de precisión ni de poder: se planea con la evidencia empírica sobre saturación [13] y con el poder de información de la muestra [14], y se confirma durante el análisis.',
+        ej: 'Comprender la experiencia de los cuidadores de pacientes en hemodiálisis.',
+        cuid: 'Declara en el protocolo el número planeado y cómo vas a decidir que alcanzaste la saturación.' },
+      { id: 'mixto', grupo: 'Casos especiales', t: 'Métodos mixtos',
+        def: 'Combinan un componente cuantitativo y uno cualitativo. Cada componente tiene su propio tamaño de muestra, y el diseño define en qué orden se recogen los datos y cómo se conectan [15] [16].',
+        ej: 'Medir la adherencia al tratamiento antihipertensivo con una encuesta y explicar con entrevistas por qué algunos pacientes no la logran.',
+        cuid: 'Calcula el componente cuantitativo con su fórmula y el cualitativo por saturación; después decide si los participantes se comparten entre componentes.' },
+      { id: 'real', grupo: 'Casos especiales', t: 'Vida real con puntaje de propensión',
+        def: 'Los estudios con datos de vida real (historias clínicas, registros) comparan tratamientos que no se asignaron al azar. El puntaje de propensión es la probabilidad de recibir el tratamiento según las características basales, y se usa para emparejar, estratificar o ponderar [18].',
+        ej: 'Comparar la mortalidad a 30 días entre pacientes con y sin un tratamiento en una cohorte de historias clínicas electrónicas, ponderando por puntaje de propensión.',
+        cuid: 'La ponderación reduce el tamaño efectivo de la muestra y el emparejamiento deja por fuera a quienes no encuentran pareja: calcula la muestra como en un ensayo y después auméntala [17] [19].' }
+    ],
+    /* Rangos empíricos de saturación por método (fuentes [11] a [13]) y elementos del poder de información (fuente [14]) */
+    cualMetodos: [
+      { id: 'ent', t: 'Entrevistas individuales', min: 9, max: 17, u: 'entrevistas',
+        nota: 'En una revisión sistemática de estudios empíricos, la saturación se alcanzó entre 9 y 17 entrevistas, sobre todo con poblaciones homogéneas y objetivos acotados [13]. En un estudio con 60 entrevistas, ocurrió dentro de las primeras 12, y los elementos de los metatemas aparecían desde la sexta [11].' },
+      { id: 'gf', t: 'Grupos focales', min: 4, max: 8, u: 'grupos focales',
+        nota: 'La misma revisión encontró saturación entre 4 y 8 grupos focales [13]. En 40 grupos focales, más de 80 % de los temas apareció en 2 o 3 grupos y 90 % en 3 a 6 [12].' }
+    ],
+    poderInfo: [
+      { k: 'obj', t: 'Objetivo del estudio', menos: 'Estrecho', mas: 'Amplio' },
+      { k: 'esp', t: 'Especificidad de la muestra', menos: 'Densa: tienen justo la experiencia que estudias', mas: 'Escasa: la experiencia es parcial o variada' },
+      { k: 'teo', t: 'Teoría establecida', menos: 'El estudio se apoya en una teoría', mas: 'Sin teoría de base' },
+      { k: 'dia', t: 'Calidad del diálogo', menos: 'Fuerte', mas: 'Débil' },
+      { k: 'ana', t: 'Estrategia de análisis', menos: 'A fondo, en pocos casos', mas: 'Comparación entre muchos casos' }
     ]
   },
 
@@ -2728,9 +2820,20 @@ window.APP = {
     { id: 5, cita: "Hamm B, Marti-Bonmati L, Sardanelli F, en nombre de los editores jefe de las revistas de la ESR. ESR Journals editors' joint statement on Guidelines for the Use of Large Language Models by Authors, Reviewers, and Editors. Insights Imaging. 2024;15:18.", doi: '10.1186/s13244-023-01600-9', url: 'https://doi.org/10.1186/s13244-023-01600-9', respalda: 'Qué detalles registrar del uso de IA.', limite: 'Es una política de un grupo de revistas, no una norma universal.' },
     { id: 6, cita: 'Walters WH, Wilder EI. Fabrication and errors in the bibliographic citations generated by ChatGPT. Sci Rep. 2023;13:14045.', doi: '10.1038/s41598-023-41032-5', url: 'https://doi.org/10.1038/s41598-023-41032-5', respalda: 'Referencias inventadas por modelos de lenguaje (55 % con GPT-3.5 y 18 % con GPT-4 en su muestra).', limite: 'Modelos de 2023; los actuales pueden diferir.' },
     { id: 7, cita: 'Springer Nature. Structuring your manuscript. Consultado el 7 de diciembre de 2026.', url: 'https://www.springernature.com/gp/authors/campaigns/writing-a-manuscript/structuring-your-manuscript', respalda: 'Orden de redacción frente a orden de publicación.', limite: 'Es una recomendación editorial, no una norma.' },
-    { id: 8, cita: "Katz MJ. From research to manuscript: a guide to scientific writing. Dordrecht: Springer; 2009. Capítulo 'Composing the sections of a research paper'.", doi: '10.1007/978-1-4020-9467-5_7', url: 'https://doi.org/10.1007/978-1-4020-9467-5_7', respalda: 'El orden de la versión publicada no es el mejor orden de redacción.', limite: 'La página pública solo muestra el inicio del capítulo.' }
+    { id: 8, cita: "Katz MJ. From research to manuscript: a guide to scientific writing. Dordrecht: Springer; 2009. Capítulo 'Composing the sections of a research paper'.", doi: '10.1007/978-1-4020-9467-5_7', url: 'https://doi.org/10.1007/978-1-4020-9467-5_7', respalda: 'El orden de la versión publicada no es el mejor orden de redacción.', limite: 'La página pública solo muestra el inicio del capítulo.' },
+    { id: 9, cita: 'Elfil M, Negida A. Sampling methods in clinical research; an educational review. Emerg (Tehran). 2017;5(1):e52.', url: 'https://pmc.ncbi.nlm.nih.gov/articles/PMC5325924/', respalda: 'Definiciones del muestreo probabilístico (aleatorio simple, sistemático, estratificado y por conglomerados) y no probabilístico (por conveniencia, por juicio y bola de nieve).', limite: 'Es una revisión educativa breve, sin fórmulas de tamaño de muestra (PMID 28286859).' },
+    { id: 10, cita: 'Killip S, Mahfoud Z, Pearce K. What is an intracluster correlation coefficient? Crucial concepts for primary care researchers. Ann Fam Med. 2004;2(3):204-8.', doi: '10.1370/afm.141', url: 'https://doi.org/10.1370/afm.141', respalda: 'El coeficiente de correlación intraclase y el tamaño del conglomerado reducen el tamaño efectivo de la muestra; aumentar el número de conglomerados rinde más que aumentar su tamaño.', limite: 'Los ejemplos son de atención primaria; el coeficiente hay que tomarlo de estudios previos parecidos.' },
+    { id: 11, cita: 'Guest G, Bunce A, Johnson L. How many interviews are enough? Field Methods. 2006;18(1):59-82.', doi: '10.1177/1525822X05279903', url: 'https://doi.org/10.1177/1525822X05279903', respalda: 'En 60 entrevistas, la saturación ocurrió dentro de las primeras 12 y los elementos de los metatemas aparecían desde la sexta; el muestreo intencional suele justificarse por saturación.', limite: 'Es un solo estudio, con una población relativamente homogénea.' },
+    { id: 12, cita: 'Guest G, Namey E, McKenna K. How many focus groups are enough? Building an evidence base for nonprobability sample sizes. Field Methods. 2017;29(1):3-22.', doi: '10.1177/1525822X16639015', url: 'https://doi.org/10.1177/1525822X16639015', respalda: 'En 40 grupos focales, más de 80 % de los temas apareció en 2 o 3 grupos y 90 % en 3 a 6.', limite: 'Es un solo conjunto de datos sobre un tema de salud; los autores discuten hasta dónde se generaliza.' },
+    { id: 13, cita: 'Hennink M, Kaiser BN. Sample sizes for saturation in qualitative research: a systematic review of empirical tests. Soc Sci Med. 2022;292:114523.', doi: '10.1016/j.socscimed.2021.114523', url: 'https://doi.org/10.1016/j.socscimed.2021.114523', respalda: 'La saturación se alcanzó entre 9 y 17 entrevistas o entre 4 y 8 grupos focales, sobre todo con poblaciones homogéneas y objetivos acotados.', limite: 'Los estudios con varios países, metatemas o saturación de significado necesitaron muestras más grandes.' },
+    { id: 14, cita: 'Malterud K, Siersma VD, Guassora AD. Sample size in qualitative interview studies: guided by information power. Qual Health Res. 2016;26(13):1753-60.', doi: '10.1177/1049732315617444', url: 'https://doi.org/10.1177/1049732315617444', respalda: 'Poder de información: cuanta más información relevante aporta la muestra, menos participantes se necesitan; depende del objetivo, la especificidad de la muestra, la teoría, la calidad del diálogo y la estrategia de análisis.', limite: 'Es un modelo conceptual: no convierte cada elemento en un número de participantes.' },
+    { id: 15, cita: 'Fetters MD, Curry LA, Creswell JW. Achieving integration in mixed methods designs: principles and practices. Health Serv Res. 2013;48(6 Pt 2):2134-56.', doi: '10.1111/1475-6773.12117', url: 'https://doi.org/10.1111/1475-6773.12117', respalda: 'Los tres diseños mixtos básicos (convergente, explicativo secuencial y exploratorio secuencial) y la conexión de los componentes a través del muestreo.', limite: 'Trata la integración de los métodos, no el cálculo del tamaño de muestra.' },
+    { id: 16, cita: 'Onwuegbuzie AJ, Collins KMT. A typology of mixed methods sampling designs in social science research. Qual Rep. 2007;12(2):281-316.', doi: '10.46743/2160-3715/2007.1638', url: 'https://doi.org/10.46743/2160-3715/2007.1638', respalda: 'Tipología de los diseños de muestreo mixtos según el orden de los componentes y la relación entre las muestras cuantitativa y cualitativa.', limite: 'Viene de las ciencias sociales; sus ejemplos no son clínicos.' },
+    { id: 17, cita: 'Austin PC. Informing power and sample size calculations when using inverse probability of treatment weighting using the propensity score. Stat Med. 2021;40(27):6150-63.', doi: '10.1002/sim.9176', url: 'https://doi.org/10.1002/sim.9176', respalda: 'El factor de inflación de la varianza por ponderar con el puntaje de propensión se estima con la prevalencia del tratamiento y el estadístico c del modelo; la muestra de un ensayo equivalente se multiplica por ese factor (coeficientes de su tabla 1).', limite: 'Los coeficientes salen de simulaciones (estadístico c de 0,55 a 0,95 y prevalencia de 10 % a 90 %); el error de la estimación crece cuando las variables tienen distribuciones muy asimétricas.' },
+    { id: 18, cita: 'Austin PC. An introduction to propensity score methods for reducing the effects of confounding in observational studies. Multivariate Behav Res. 2011;46(3):399-424.', doi: '10.1080/00273171.2011.568786', url: 'https://doi.org/10.1080/00273171.2011.568786', respalda: 'Qué es el puntaje de propensión y cómo se usa: emparejamiento, estratificación, ponderación y ajuste por covariables.', limite: 'Es una introducción metodológica; no trata el tamaño de muestra.' },
+    { id: 19, cita: 'Sample size and power analysis for propensity score methods for causal inference in non-randomized interventional studies [Internet]. Foro Datamethods; 2022. Consultado el 8 de diciembre de 2026.', url: 'https://discourse.datamethods.org/t/sample-size-and-power-analysis-for-propensity-score-methods-for-causal-inference-in-non-randomized-interventional-studies/5733/5', respalda: 'Las preguntas prácticas al planear la muestra con puntaje de propensión: tamaño tras emparejar o ponderar, tamaño para el modelo de propensión y cuántos quedan tras emparejar; advierte que la muestra inicial suele ser mucho mayor que el doble de los pares emparejados.', limite: 'Es una discusión de foro, no una guía revisada por pares.' }
   ],
-  fuentesMetodoAviso: 'Fuentes verificadas el 7 de diciembre de 2026. Los enlaces pueden cambiar; si alguno no abre, busca la cita por su DOI o título.',
+  fuentesMetodoAviso: 'Fuentes verificadas el 7 de diciembre de 2026 (1 a 8) y el 8 de diciembre de 2026 (9 a 19). Los enlaces pueden cambiar; si alguno no abre, busca la cita por su DOI o título.',
 
   /* Método FINER para evaluar la pregunta (fuentes [1] y [2] de fuentesMetodo) */
   finer: {
@@ -3031,7 +3134,7 @@ window.CONTENIDO = {
     etiqueta: "Material didáctico",
     titulo: "De la pregunta clínica al artículo publicable",
     lede: "Un recorrido para estudiantes y docentes: formular la pregunta, reconocer el diseño, calcular el tamaño de la muestra, leer críticamente, interpretar los números, hacer una revisión sistemática con apoyo de inteligencia artificial y entregar un manuscrito bien citado.",
-    corte: "Versión " + A.meta.version + " · actualizado el 27 de noviembre de 2026",
+    corte: "Versión " + A.meta.version + " · actualizado el 8 de diciembre de 2026",
     autor: A.meta.autor,
     autorCred: "Doctor en Modelado y Gestión de Políticas Públicas; médico, epidemiólogo y economista de la salud; MBA y máster en bioestadística",
     institucion: "",
@@ -4292,7 +4395,7 @@ function iaAjuste(b){
 
 /* ============================================================ FUENTES DEL MÓDULO */
 function fuentes(b){
-  b.appendChild(el("p",null,["Estas son las fuentes que respaldan las secciones 'Evalúa tu pregunta con FINER', 'Se escribe en un orden y se lee en otro' y 'La IA como revisora, no como autora'. Cada marca [n] de esas secciones lleva aquí. Junto a cada fuente verás qué respalda y cuál es su límite."]));
+  b.appendChild(el("p",null,["Estas son las fuentes que respaldan las secciones 'Evalúa tu pregunta con FINER', 'Se escribe en un orden y se lee en otro', 'La IA como revisora, no como autora' y el selector de tipos de muestreo de '¿Cuántos participantes necesitas?'. Cada marca [n] de esas secciones lleva aquí. Junto a cada fuente verás qué respalda y cuál es su límite."]));
   const ol = el("ol",{class:"ref-list fm-list"});
   (A.fuentesMetodo || []).forEach(f=>{
     ol.appendChild(el("li",{ id:"fm-" + f.id, value: String(f.id), tabindex:"-1" },[
@@ -4396,7 +4499,7 @@ const SECCIONES = [
   { id:"pregunta", part:"I", toc:"¿Cómo se formula la pregunta?", title:"¿Cómo se convierte una duda clínica en pregunta, título y objetivos?", sub:"Constructor de la pregunta PICO, de frecuencia o PCC", open:false },
   { id:"finer", part:"I", toc:"¿Tu pregunta está lista?", title:"Evalúa tu pregunta con FINER", sub:"Factible, interesante, novedosa, ética y relevante: una lista de verificación, sin puntaje", open:false, subs:[{id:"finer-criterios",label:"Los cinco criterios"},{id:"finer-evaluador",label:"Evalúa tu pregunta"}] },
   { id:"diseno", part:"I", toc:"¿Qué diseño tiene el estudio?", title:"¿Qué diseño tiene el estudio que lees?", sub:"Árbol de decisión, guía de reporte, herramienta de evaluación y lectura asistida por IA", open:false, subs:[{id:"diseno-arbol",label:"Árbol de decisión"},{id:"diseno-selector",label:"Guía y herramienta por diseño"},{id:"diseno-ficha",label:"Ficha de lectura crítica"},{id:"diseno-ia",label:"Lectura crítica asistida por IA"}] },
-  { id:"muestra", part:"I", toc:"¿Cuántos participantes?", title:"¿Cuántos participantes necesitas?", sub:"Las seis calculadoras de tamaño de muestra del Excel, paso a paso", open:false, subs:[{id:"muestra-calculadora",label:"Calculadora"},{id:"muestra-formula",label:"La fórmula, paso a paso"},{id:"muestra-curva",label:"¿Cómo cambia la muestra?"}] },
+  { id:"muestra", part:"I", toc:"¿Cuántos participantes?", title:"¿Cuántos participantes necesitas?", sub:"Calculadoras del Excel, tipos de muestreo y casos especiales", open:false, subs:[{id:"muestra-calculadora",label:"Calculadora"},{id:"muestra-formula",label:"La fórmula, paso a paso"},{id:"muestra-curva",label:"¿Cómo cambia la muestra?"},{id:"muestra-tipos",label:"Según el tipo de muestreo"}] },
   { id:"variables", part:"I", toc:"¿Qué variables mides?", title:"¿Qué variables vas a medir y cómo se describen?", sub:"Tipo de variable, escala y estadística descriptiva en Excel", open:false, subs:[{id:"variables-tipo",label:"Tipo de variable"},{id:"variables-excel",label:"Estadística descriptiva en Excel"}] },
   { id:"protocolo", part:"I", toc:"¿Qué debe tener tu protocolo?", title:"¿Qué debe tener tu protocolo de investigación?", sub:"Lista de Proyecto I y categoría de riesgo ético", open:false, subs:[{id:"protocolo-riesgo",label:"Categoría de riesgo"}] },
   { id:"efecto", part:"II", toc:"¿Qué tan grande es el efecto?", title:"¿Qué tan grande y qué tan preciso es el efecto?", sub:"Riesgos, RR, OR, reducción absoluta y NNT", open:false },
@@ -4415,7 +4518,7 @@ const SECCIONES = [
   { id:"temas", part:"IV", toc:"¿Qué temas cubre el aula?", title:"¿Qué temas cubre el aula?", sub:"Temas, competencias y fuentes", open:false },
   { id:"recursos", part:"IV", toc:"¿Dónde profundizar?", title:"¿Dónde profundizar?", sub:"Mapas mentales y herramientas", open:false },
   { id:"glosario", part:"IV", toc:"Glosario", title:"Glosario", sub:"Términos del aula, con su fuente", open:false },
-  { id:"fuentes-metodo", part:"IV", toc:"Fuentes de este módulo", title:"Fuentes de este módulo", sub:"FINER, orden del artículo y la IA como revisora", open:false },
+  { id:"fuentes-metodo", part:"IV", toc:"Fuentes de este módulo", title:"Fuentes de este módulo", sub:"FINER, orden del artículo, la IA como revisora y tamaño de muestra", open:false },
   { id:"referencias", part:"IV", toc:"Referencias", title:"Referencias", sub:"Con enlace verificable", open:false }
 ];
 const IDEAS = {
@@ -4681,6 +4784,338 @@ function muestra(){
     actualiza();
   }
   arma();
+  muestraTipos(b);
+}
+
+/* ============================================================ TABLA DE SENSIBILIDAD Y TIPOS DE MUESTREO */
+const CONF = [0.80, 0.85, 0.90, 0.95, 0.98, 0.99, 0.999];
+const zDe = c=> normInv(1 - (1 - c)/2);
+const confTxt = c=> fmt(c*100, c > 0.99 ? 1 : 0) + " %";
+const r1 = x=> String(Math.round(x*10)/10);
+const numIn = s=> parseFloat(String(s).replace(/\s/g, "").replace(",", "."));
+const citarM = t=> window.AULA_METODO ? window.AULA_METODO.citar(t) : [t];
+/* n para estimar una proporción: la misma fórmula de las hojas CAIN (sin N) y CAFI (con N) */
+function nProp(z, p, d, N){ const a = z*z*p*(1 - p); return N ? N*a/(d*d*(N - 1) + a) : a/(d*d); }
+/* Margen de error con un n dado: la fórmula anterior despejada para d */
+function eProp(z, p, n, N){ let v = p*(1 - p)/n; if(N) v *= Math.max(N - n, 0)/(N - 1); return z*Math.sqrt(v); }
+const conPerd = (n, L)=> nEnt(n/(1 - L));
+/* Lectura del resultado (el motor rotula «Lectura del gráfico»; aquí no hay gráfico) */
+function leeR(node, html){ M.setReading(node, html); const k = node.querySelector(".reading-k"); if(k) k.textContent = "Qué significa"; }
+
+/* Campos de formulario que no dependen del estado de las hojas del Excel */
+function campoN(o){
+  const inp = el("input",{ type:"number", id:o.id, inputmode:"decimal", min:String(o.min), max:String(o.max), step:String(o.step || "any"), value: o.v === null || o.v === undefined ? "" : String(o.v) });
+  if(o.ph) inp.setAttribute("placeholder", o.ph);
+  const err = el("span",{class:"m-err", role:"status"});
+  inp.addEventListener("input", ()=>{
+    const raw = inp.value.trim();
+    if(raw === "" && o.vacio){ err.textContent = ""; inp.removeAttribute("aria-invalid"); o.cambia(null); return; }
+    const x = numIn(raw);
+    if(!isFinite(x) || x < o.min || x > o.max){ err.textContent = "Escribe un valor entre " + fN(o.min) + " y " + fN(o.max) + (o.u ? " " + o.u : "") + "."; inp.setAttribute("aria-invalid","true"); return; }
+    err.textContent = ""; inp.removeAttribute("aria-invalid"); o.cambia(x);
+  });
+  return el("div",{class:"m-field"},[ el("label",{for:o.id},[o.l]), el("div",{class:"m-ctrl"},[ el("span",{class:"m-num"},[ inp, o.u ? el("span",{class:"m-unit"},[o.u]) : null ]) ]), o.ayuda ? el("span",{class:"m-ayuda"}, citarM(o.ayuda)) : null, err ]);
+}
+function campoS(o){
+  const s = el("select",{id:o.id}, o.ops.map(x=> el("option",{value:String(x[0])},[x[1]])));
+  s.value = String(o.v); s.addEventListener("change", ()=> o.cambia(s.value));
+  return el("div",{class:"m-field"},[ el("label",{for:o.id},[o.l]), s, o.ayuda ? el("span",{class:"m-ayuda"},[o.ayuda]) : null ]);
+}
+const resBox = (k, n, ds)=> el("div",{class:"m-res"},[ el("span",{class:"m-res-k"},[k]), el("strong",{class:"m-res-n"},[n]) ].concat(ds.filter(Boolean).map(d=> el("span",{class:"m-res-d"},[d]))));
+const fxLinea = html=> el("p",{class:"mt-fx", html:html});
+
+/* Tabla de sensibilidad: personas necesarias para estimar una prevalencia. Filas: prevalencia esperada; columnas: precisión.
+   Los encabezados se editan. st = { conf, N, ps:[...], ds:[...] }. Con ctrl = false, la confianza y N vienen de otro formulario. */
+function tablaSens(st, pref, ctrl){
+  const wrap = el("div",{class:"sens"});
+  if(ctrl !== false){
+    wrap.appendChild(el("div",{class:"sens-ctrl"},[
+      campoS({ id:pref + "-conf", l:"Nivel de confianza", ops:CONF.map(c=> [c, confTxt(c)]), v:st.conf, cambia:v=>{ st.conf = +v; pinta(); } }),
+      campoN({ id:pref + "-N", l:"Tamaño de la población (N)", v:st.N, min:10, max:1e8, step:1, vacio:true, ph:"Opcional", cambia:x=>{ st.N = x ? Math.round(x) : null; pinta(); } })
+    ]));
+  }
+  const celdas = [], hr = el("tr",null,[ el("th",{scope:"col", class:"sens-esq"},["Prevalencia (%) ↓", el("br"), "Precisión (± pp) →"]) ]), tbody = el("tbody");
+  const entrada = (v, min, max, step, label, poner)=>{
+    const inp = el("input",{ type:"number", inputmode:"decimal", min:String(min), max:String(max), step:String(step), value:r1(v*100), "aria-label":label });
+    inp.addEventListener("input", ()=>{ const x = numIn(inp.value); const ok = isFinite(x) && x >= min && x <= max; poner(ok ? x/100 : NaN); if(ok) inp.removeAttribute("aria-invalid"); else inp.setAttribute("aria-invalid","true"); pinta(); });
+    return inp;
+  };
+  st.ds.forEach((d,j)=> hr.appendChild(el("th",{scope:"col"},[ entrada(d, 0.5, 30, 0.5, "Precisión de la columna " + (j + 1) + ", en ± puntos porcentuales", x=> st.ds[j] = x) ])));
+  st.ps.forEach((p,i)=>{
+    const tr = el("tr",null,[ el("th",{scope:"row"},[ entrada(p, 1, 99, 1, "Prevalencia esperada de la fila " + (i + 1) + ", en %", x=> st.ps[i] = x) ]) ]);
+    celdas[i] = st.ds.map(()=>{ const td = el("td"); tr.appendChild(td); return td; });
+    tbody.appendChild(tr);
+  });
+  const tabla = el("table",{class:"sens-tab"},[ el("caption",null,["Personas necesarias, según la prevalencia esperada (filas) y la precisión en puntos porcentuales (columnas). Escribe otros valores en los encabezados."]), el("thead",null,[hr]), tbody ]);
+  const lec = el("p",{class:"sens-lec", "aria-live":"polite"});
+  wrap.appendChild(el("div",{class:"sens-scroll"},[tabla])); wrap.appendChild(lec);
+  function pinta(){
+    const z = zDe(st.conf); let max = null, min = null;
+    st.ps.forEach((p,i)=> st.ds.forEach((d,j)=>{
+      const td = celdas[i][j];
+      if(!isFinite(p) || !isFinite(d)){ td.textContent = "—"; td.style.background = ""; return; }
+      const n = nEnt(nProp(z, p, d, st.N)); td.textContent = fmt(n); td.dataset.n = n;
+      if(!max || n > max.n) max = { n, p, d }; if(!min || n < min.n) min = { n, p, d };
+    }));
+    /* más personas = celda más oscura y cálida (escala logarítmica entre la menor y la mayor de la tabla) */
+    celdas.forEach(f=> f.forEach(td=>{ const n = +td.dataset.n; if(!max || !isFinite(n) || td.textContent === "—") return;
+      const t = max.n === min.n ? 0.5 : Math.log(n/min.n)/Math.log(max.n/min.n); td.style.background = "color-mix(in srgb, var(--carga) " + Math.round(6 + t*30) + "%, var(--surface))"; }));
+    lec.textContent = max ? "Con " + confTxt(st.conf) + " de confianza" + (st.N ? " y una población de " + fmt(st.N) + " personas" : "") + ", la celda más exigente (prevalencia de " + pp(max.p) + " % con ±" + pp(max.d) + " puntos) pide " + fmt(max.n) + " personas, y la menos exigente (" + pp(min.p) + " % con ±" + pp(min.d) + " puntos), " + fmt(min.n) + ". Una prevalencia cercana a 50 % es la que más personas pide." + (st.N ? "" : " Si no conoces N, reducir el error a la mitad multiplica la muestra por cuatro.") : "Escribe valores válidos en los encabezados.";
+  }
+  pinta();
+  return { nodo:wrap, pinta };
+}
+const SENS_R = { conf:0.95, N:null, ps:[0.10, 0.20, 0.30, 0.50], ds:[0.02, 0.03, 0.05, 0.10] };
+
+/* Estado del selector de tipos de muestreo: se conserva cuando el documento se redibuja */
+const MT = { tipo:"simple", conf:0.95, p:0.5, d:0.05, N:null, perd:0.10, modo:"n", nDado:200,
+  ps:[0.10, 0.20, 0.30, 0.50], ds:[0.02, 0.03, 0.05, 0.10],
+  estratos:[ { t:"Urgencias", N:400 }, { t:"Hospitalización", N:1000 }, { t:"Consulta externa", N:2600 } ],
+  m:20, icc:0.05, ritmo:30, acepta:0.80,
+  q:{ met:"ent", obj:0, esp:0, teo:0, dia:0, ana:0, sub:1, perd:0.10 },
+  mx:{ dis:"explicativo", rel:"anidada", nq:null, nc:null },
+  rw:{ p0:0.20, p1:0.15, poder:0.80, prev:0.30, c:0.70, peso:"ate", ret:0.80 } };
+const nSimple = ()=> conPerd(nEnt(nProp(zDe(MT.conf), MT.p, MT.d, MT.N)), MT.perd);
+function planCual(){
+  const Q = MT.q, met = MU.cualMetodos.find(m=> m.id === Q.met), k = MU.poderInfo.reduce((a,f)=> a + (+Q[f.k] || 0), 0);
+  const plan = Math.round(met.min + (met.max - met.min)*k/MU.poderInfo.length), total = plan*Q.sub;
+  return { met, k, plan, total, reclutar: conPerd(total, Q.perd) };
+}
+
+function muestraTipos(b){
+  const T = MU.tipos, G = ["Probabilístico","No probabilístico","Casos especiales"];
+  M.sub(b, "muestra-tipos", "Según el tipo de muestreo", "Elige cómo vas a seleccionar a los participantes: verás qué es, un ejemplo de objetivo, la fórmula y un cálculo con valores que puedes cambiar.");
+  const sel = el("select",{id:"mt-tipo"}, G.map(g=> el("optgroup",{label:g}, T.filter(t=> t.grupo === g).map(t=> el("option",{value:t.id},[t.t])))));
+  sel.value = MT.tipo;
+  b.appendChild(el("div",{class:"m-field mt-sel"},[ el("label",{for:"mt-tipo"},["Tipo de muestreo o de diseño"]), sel ]));
+  const ficha = el("div",{class:"grid3 mt-ficha"}), cuerpo = el("div",{class:"mt-cuerpo"});
+  b.appendChild(ficha); b.appendChild(cuerpo);
+  sel.addEventListener("change", ()=>{ MT.tipo = sel.value; arma(); });
+  function arma(){
+    const t = T.find(x=> x.id === MT.tipo);
+    ficha.innerHTML = "";
+    [["Qué es", t.def], ["Ejemplo de objetivo", t.ej], ["Ten en cuenta", t.cuid]].forEach(x=> ficha.appendChild(el("div",{class:"card mt-card"},[ el("h4",null,[x[0]]), el("p",null, citarM(x[1])) ])));
+    cuerpo.innerHTML = "";
+    ({ simple:mtProb, sistematico:mtProb, estratificado:mtProb, conglomerados:mtProb, consecutivo:mtProb, intencional:mtCual, bola:mtCual, cualitativo:mtCual, mixto:mtMixto, real:mtReal })[t.id](cuerpo, t.id);
+  }
+  arma();
+}
+
+/* Probabilísticos y consecutivo: estimar una prevalencia con precisión d */
+function mtProb(c, id){
+  if(id === "sistematico" && !MT.N) MT.N = 5000; /* el intervalo necesita N: valor de ejemplo que se puede cambiar */
+  const conModo = id === "simple" || id === "consecutivo", modoE = conModo && MT.modo === "e";
+  if(conModo) c.appendChild(el("div",{class:"m-step"},[ M.chips([{id:"n", label:"Calcular el tamaño de la muestra"},{id:"e", label:"Ya tengo el tamaño: calcular la precisión"}], MT.modo, x=>{ MT.modo = x; c.innerHTML = ""; mtProb(c, id); }, "Qué quieres calcular") ]));
+  const grid = el("div",{class:"m-grid"}), ins = el("div",{class:"m-inputs"}), out = el("div",{class:"m-out", "aria-live":"polite"});
+  grid.appendChild(ins); grid.appendChild(out); c.appendChild(grid);
+  const extra = el("div"), fx = el("div",{class:"m-formula"}), lec = M.reading();
+  c.appendChild(extra);
+  ins.appendChild(el("p",{class:"m-step-k"},["Tus valores"]));
+  ins.appendChild(campoS({ id:"mt-conf", l:"Nivel de confianza", ops:CONF.map(x=> [x, confTxt(x)]), v:MT.conf, cambia:v=>{ MT.conf = +v; calc(); } }));
+  ins.appendChild(campoN({ id:"mt-p", l:"Prevalencia esperada (p)", u:"%", v:r1(MT.p*100), min:1, max:99, step:1, ayuda:"Si no la conoces, usa 50 %: es el valor que da la muestra más grande.", cambia:x=>{ MT.p = x/100; calc(); } }));
+  if(modoE) ins.appendChild(campoN({ id:"mt-n", l:"Tamaño de muestra que tienes (n)", v:MT.nDado, min:2, max:1e7, step:1, cambia:x=>{ MT.nDado = Math.round(x); calc(); } }));
+  else ins.appendChild(campoN({ id:"mt-d", l:"Precisión (± puntos porcentuales)", u:"pp", v:r1(MT.d*100), min:0.5, max:30, step:0.5, ayuda:"Es el margen de error: ±5 pp con p = 30 % significa que el valor real estaría entre 25 % y 35 %.", cambia:x=>{ MT.d = x/100; calc(); } }));
+  if(id !== "estratificado") ins.appendChild(campoN({ id:"mt-N", l: id === "sistematico" ? "Tamaño de la población (N)" : "Tamaño de la población (N), si lo conoces", v:MT.N, min:10, max:1e8, step:1, vacio:true, ph:"Opcional", cambia:x=>{ MT.N = x ? Math.round(x) : null; calc(); } }));
+  if(id === "conglomerados"){
+    ins.appendChild(campoN({ id:"mt-m", l:"Personas por conglomerado (m)", v:MT.m, min:2, max:5000, step:1, cambia:x=>{ MT.m = Math.round(x); calc(); } }));
+    ins.appendChild(campoN({ id:"mt-icc", l:"Coeficiente de correlación intraclase (CCI)", v:MT.icc, min:0, max:0.5, step:0.001, ayuda:"Valor de ejemplo: tómalo de estudios previos con conglomerados parecidos [10].", cambia:x=>{ MT.icc = x; calc(); } }));
+  }
+  if(id === "consecutivo"){
+    ins.appendChild(campoN({ id:"mt-ritmo", l:"Personas elegibles que llegan por mes", v:MT.ritmo, min:1, max:1e6, step:1, cambia:x=>{ MT.ritmo = x; calc(); } }));
+    ins.appendChild(campoN({ id:"mt-acep", l:"Proporción que acepta participar", u:"%", v:r1(MT.acepta*100), min:1, max:100, step:1, cambia:x=>{ MT.acepta = x/100; calc(); } }));
+  }
+  if(!modoE) ins.appendChild(campoN({ id:"mt-perd", l:"Pérdidas esperadas", u:"%", v:r1(MT.perd*100), min:0, max:60, step:1, ayuda:"Personas que no responderán o abandonarán: la muestra se aumenta para compensarlas.", cambia:x=>{ MT.perd = x/100; calc(); } }));
+  if(id === "estratificado") ins.appendChild(estratosEditor());
+  const sens = modoE ? null : tablaSens(MT, "mt", false);
+  c.appendChild(el("h4",{class:"mt-h"},["La fórmula, con tus números"])); c.appendChild(fx);
+  if(sens){ c.appendChild(el("h4",{class:"mt-h"},["¿Cómo cambia la muestra con la prevalencia y la precisión?"])); c.appendChild(el("p",{class:"muted small"},["Usa el nivel de confianza y el tamaño de la población de arriba, sin pérdidas ni efecto de diseño."])); c.appendChild(sens.nodo); }
+  c.appendChild(lec);
+  function estratosEditor(){
+    const box = el("div",{class:"mt-estr"}), lista = el("div");
+    box.appendChild(el("p",{class:"m-step-k"},["Estratos (nombre y tamaño)"])); box.appendChild(lista);
+    const bAdd = el("button",{type:"button", class:"btn btn-sm"},["Agregar estrato"]);
+    bAdd.addEventListener("click", ()=>{ if(MT.estratos.length < 6){ MT.estratos.push({ t:"Estrato " + (MT.estratos.length + 1), N:500 }); dibuja(); calc(); } });
+    box.appendChild(bAdd);
+    function dibuja(){
+      lista.innerHTML = "";
+      MT.estratos.forEach((e,i)=>{
+        const nom = el("input",{ type:"text", value:e.t, "aria-label":"Nombre del estrato " + (i + 1), maxlength:"40" });
+        nom.addEventListener("input", ()=>{ e.t = nom.value.trim() || "Estrato " + (i + 1); calc(); });
+        const tam = el("input",{ type:"number", min:"1", max:"100000000", step:"1", value:String(e.N), "aria-label":"Tamaño del estrato " + (i + 1) });
+        tam.addEventListener("input", ()=>{ const x = numIn(tam.value); if(isFinite(x) && x >= 1){ e.N = Math.round(x); tam.removeAttribute("aria-invalid"); } else { e.N = 0; tam.setAttribute("aria-invalid","true"); } calc(); });
+        const q = el("button",{type:"button", class:"btn btn-sm", "aria-label":"Quitar el estrato " + (i + 1)},["Quitar"]);
+        q.disabled = MT.estratos.length <= 2;
+        q.addEventListener("click", ()=>{ MT.estratos.splice(i, 1); dibuja(); calc(); });
+        lista.appendChild(el("div",{class:"mt-estr-f"},[nom, tam, q]));
+      });
+      bAdd.disabled = MT.estratos.length >= 6;
+    }
+    dibuja();
+    return box;
+  }
+  function calc(){
+    out.innerHTML = ""; fx.innerHTML = ""; extra.innerHTML = "";
+    const z = zDe(MT.conf), p = MT.p, L = MT.perd, alfa = 1 - MT.conf;
+    let N = MT.N;
+    if(id === "estratificado") N = MT.estratos.reduce((a,e)=> a + (e.N || 0), 0);
+    if(id === "sistematico" && !N){ out.appendChild(el("p",{class:"m-err"},["El muestreo sistemático necesita el tamaño de la población (N) para calcular el intervalo."])); leeR(lec, "Escribe N para ver el intervalo de selección."); if(sens) sens.pinta(); return; }
+    if(modoE){
+      const n = MT.nDado;
+      if(N && n > N){ out.appendChild(el("p",{class:"m-err"},["La muestra no puede ser mayor que la población."])); return; }
+      const e = eProp(z, p, n, N);
+      out.appendChild(resBox("Precisión con tu muestra", "± " + pp(e) + " pp", [ "Con n = " + fmt(n) + ", p = " + pp(p) + " % y " + confTxt(MT.conf) + " de confianza.", "Intervalo esperado: de " + pp(Math.max(p - e, 0)) + " % a " + pp(Math.min(p + e, 1)) + " %." ]));
+      fx.appendChild(fxLinea("<i>d</i> = <i>Z</i><sub>1−α/2</sub> · √( <i>p</i> · (1 − <i>p</i>) / <i>n</i>" + (N ? " · (<i>N</i> − <i>n</i>) / (<i>N</i> − 1)" : "") + " )"));
+      fx.appendChild(fxLinea("<i>d</i> = " + f4(z) + " · √( " + f2(p) + " · " + f2(1 - p) + " / " + fmt(n) + (N ? " · " + fmt(N - n) + " / " + fmt(N - 1) : "") + " ) = " + fmt(e, 4) + " → ± " + pp(e) + " puntos porcentuales"));
+      leeR(lec, "Con <strong>" + fmt(n) + "</strong> participantes, una prevalencia de " + pp(p) + " % se estimaría con un margen de ±" + pp(e) + " puntos porcentuales. Para reducir ese margen a la mitad necesitarías unas cuatro veces más participantes." + (id === "consecutivo" ? " Recuerda que en un muestreo consecutivo este margen no incluye el posible sesgo de selección." : ""));
+      return;
+    }
+    const r = calcular(N ? "CAFI" : "CAIN", { N:N, alfa:alfa, p:p, d:MT.d }), n = nEnt(r.n);
+    let nT = n, deff = 1;
+    if(id === "conglomerados"){ deff = 1 + (MT.m - 1)*MT.icc; nT = nEnt(r.n*deff); }
+    const nF = conPerd(nT, L), dsc = [];
+    if(id === "conglomerados") dsc.push("Efecto de diseño: " + fmt(deff, 2) + ". Equivale a " + fmt(Math.ceil(nF/MT.m)) + " conglomerados de " + fmt(MT.m) + " personas.");
+    if(L > 0) dsc.push(fmt(nT) + " participantes más " + pp(L) + " % de pérdidas esperadas.");
+    let k = null;
+    if(id === "sistematico"){ k = Math.floor(N/nF); dsc.push(k >= 2 ? "Intervalo: una de cada " + fmt(k) + " personas del listado, con un arranque al azar entre 1 y " + fmt(k) + "." : "La muestra es casi toda la población: incluye a todos."); }
+    if(id === "consecutivo"){ const meses = nF/(MT.ritmo*MT.acepta); dsc.push("Tiempo de reclutamiento estimado: " + fmt(meses, 1) + " meses."); }
+    out.appendChild(resBox("Tamaño de la muestra", "n = " + fmt(nF), dsc));
+    /* fórmula de la hoja del Excel y ajustes */
+    fx.appendChild(el("p",{class:"m-formula-k"},["Tamaño base (hoja " + (N ? "CAFI" : "CAIN") + " del Excel" + (id === "estratificado" ? ", con N = suma de los estratos" : "") + "):"]));
+    fx.appendChild(fraccion(r.gen[0], r.gen[1]));
+    fx.appendChild(fraccion(r.sus[0], r.sus[1]));
+    fx.appendChild(fxLinea("<i>n</i> = " + fmt(r.n, 2) + " → " + fmt(n)));
+    if(id === "conglomerados") fx.appendChild(fxLinea("Efecto de diseño = 1 + (<i>m</i> − 1) · CCI = 1 + (" + fmt(MT.m) + " − 1) · " + fmt(MT.icc, 3) + " = " + fmt(deff, 2) + " → <i>n</i> = " + fmt(r.n, 2) + " · " + fmt(deff, 2) + " = " + fmt(nT)));
+    if(L > 0) fx.appendChild(fxLinea("Con pérdidas: <i>n</i> / (1 − pérdidas) = " + fmt(nT) + " / " + fmt(1 - L, 2) + " = " + fmt(nF)));
+    if(id === "sistematico" && k) fx.appendChild(fxLinea("Intervalo: <i>k</i> = <i>N</i> / <i>n</i> = " + fmt(N) + " / " + fmt(nF) + " = " + fmt(N/nF, 2) + " → " + fmt(k)));
+    if(id === "consecutivo") fx.appendChild(fxLinea("Meses = <i>n</i> / (elegibles por mes · aceptación) = " + fmt(nF) + " / (" + fmt(MT.ritmo) + " · " + fmt(MT.acepta, 2) + ") = " + fmt(nF/(MT.ritmo*MT.acepta), 1)));
+    if(id === "estratificado"){
+      fx.appendChild(fxLinea("Cada estrato: <i>n<sub>h</sub></i> = <i>n</i> · <i>N<sub>h</sub></i> / <i>N</i> (asignación proporcional)"));
+      const nh = MT.estratos.map(e=> N ? Math.ceil(nF*(e.N || 0)/N - 1e-9) : 0);
+      const filas = MT.estratos.map((e,i)=> [ e.t, fmt(e.N || 0), pct(N ? (e.N || 0)/N : 0, 1), fmt(nh[i]) ]);
+      extra.appendChild(el("h4",{class:"mt-h"},["Muestra por estrato"]));
+      extra.appendChild(M.tabla(["Estrato","Tamaño","Proporción","Muestra"], filas.concat([[ "Total", fmt(N), "100 %", fmt(nh.reduce((a,x)=> a + x, 0)) ]]), "mt-tab"));
+      extra.appendChild(el("p",{class:"muted small"},["Cada estrato se redondea hacia arriba, por eso el total puede superar un poco a n."]));
+    }
+    if(sens) sens.pinta();
+    const lecs = {
+      simple:"Para estimar una prevalencia de " + pp(p) + " % con ±" + pp(MT.d) + " puntos y " + confTxt(MT.conf) + " de confianza necesitas <strong>" + fmt(nF) + "</strong> participantes sorteados del listado completo" + (N ? " de " + fmt(N) + " personas" : "") + ".",
+      sistematico:"Necesitas <strong>" + fmt(nF) + "</strong> participantes: ordena el listado de " + fmt(N) + " personas, sortea un número entre 1 y " + fmt(k || 1) + " y desde ahí toma una de cada " + fmt(k || 1) + ".",
+      estratificado:"Necesitas <strong>" + fmt(nF) + "</strong> participantes repartidos entre " + MT.estratos.length + " estratos según su tamaño; dentro de cada estrato se sortea como en el aleatorio simple.",
+      conglomerados:"Por el parecido entre las personas de un mismo conglomerado, la muestra pasa de " + fmt(n) + " a <strong>" + fmt(nF) + "</strong> participantes (" + fmt(Math.ceil(nF/MT.m)) + " conglomerados de " + fmt(MT.m) + "). Si puedes, usa más conglomerados con menos personas: rinde más.",
+      consecutivo:"Necesitas <strong>" + fmt(nF) + "</strong> participantes; con " + fmt(MT.ritmo) + " personas elegibles al mes y " + pct(MT.acepta, 0) + " de aceptación, el reclutamiento tomaría unos " + fmt(nF/(MT.ritmo*MT.acepta), 1) + " meses. La fórmula asegura la precisión, no la representatividad."
+    };
+    leeR(lec, lecs[id]);
+  }
+  calc();
+}
+
+/* Cualitativo, intencional y bola de nieve: rango empírico de saturación y poder de información */
+function mtCual(c, id){
+  const Q = MT.q;
+  if(id !== "cualitativo") c.appendChild(el("div",{class:"callout"},[ el("p",null, citarM(id === "intencional" ? "El muestreo intencional se usa sobre todo en estudios cualitativos: el tamaño se justifica por saturación, no con una fórmula de precisión [11]. Planéalo así:" : "La bola de nieve sirve para llegar a poblaciones difíciles de ubicar [9]; en estudios cualitativos su tamaño, como en el muestreo intencional, se justifica por saturación [11]. Planéalo así:")) ]));
+  const grid = el("div",{class:"m-grid"}), ins = el("div",{class:"m-inputs"}), out = el("div",{class:"m-out", "aria-live":"polite"});
+  grid.appendChild(ins); grid.appendChild(out); c.appendChild(grid);
+  const nota = el("p",{class:"mt-nota"}), fx = el("div",{class:"m-formula"}), lec = M.reading();
+  ins.appendChild(el("p",{class:"m-step-k"},["Tu estudio"]));
+  ins.appendChild(campoS({ id:"mt-met", l:"Método de recolección", ops:MU.cualMetodos.map(m=> [m.id, m.t]), v:Q.met, cambia:v=>{ Q.met = v; calc(); } }));
+  ins.appendChild(el("p",{class:"m-step-k mt-sub"},["Poder de información de la muestra"]));
+  MU.poderInfo.forEach(f=> ins.appendChild(campoS({ id:"mt-pi-" + f.k, l:f.t, ops:[[0, f.menos + " (menos participantes)"], [1, f.mas + " (más participantes)"]], v:Q[f.k], cambia:v=>{ Q[f.k] = +v; calc(); } })));
+  ins.appendChild(campoN({ id:"mt-sub", l:"Subgrupos que quieres comparar", v:Q.sub, min:1, max:10, step:1, ayuda:"Por ejemplo, países, servicios o tipos de participante. Los estudios con varios países necesitaron muestras más grandes.", cambia:x=>{ Q.sub = Math.round(x); calc(); } }));
+  ins.appendChild(campoN({ id:"mt-qperd", l:"Inasistencias o pérdidas esperadas", u:"%", v:r1(Q.perd*100), min:0, max:60, step:1, cambia:x=>{ Q.perd = x/100; calc(); } }));
+  c.appendChild(nota);
+  c.appendChild(el("h4",{class:"mt-h"},["Cómo se ubica tu número dentro del rango"])); c.appendChild(fx); c.appendChild(lec);
+  function calc(){
+    const P = planCual(), m = P.met, nP = MU.poderInfo.length;
+    out.innerHTML = ""; fx.innerHTML = ""; nota.innerHTML = "";
+    out.appendChild(resBox("Número planeado", fmt(P.total) + " " + m.u, [ "Rango de referencia: " + m.min + " a " + m.max + " " + m.u + (Q.sub > 1 ? " por subgrupo" : "") + ".", Q.perd > 0 ? "Convoca a " + fmt(P.reclutar) + " para cubrir " + pp(Q.perd) + " % de inasistencias." : null, "Confírmalo con la saturación durante el análisis." ]));
+    citarM(m.nota).forEach(x=> nota.appendChild(typeof x === "string" ? document.createTextNode(x) : x));
+    fx.appendChild(fxLinea("Planeado = mínimo + (máximo − mínimo) · elementos que piden más participantes / " + nP));
+    fx.appendChild(fxLinea("Planeado = " + m.min + " + (" + m.max + " − " + m.min + ") · " + P.k + " / " + nP + " = " + fmt(m.min + (m.max - m.min)*P.k/nP, 1) + " → " + P.plan + (Q.sub > 1 ? " · " + Q.sub + " subgrupos = " + P.total : "")));
+    fx.appendChild(el("p",{class:"muted small"}, citarM("Esta regla es una orientación del aula: ubica tu estudio dentro del rango empírico [13] según los cinco elementos del poder de información [14], que por sí solos no dan un número. No reemplaza la saturación observada.")));
+    leeR(lec, P.k === 0 ? "Tu muestra tiene mucho poder de información (objetivo estrecho, participantes con justo la experiencia que buscas, teoría de base, buen diálogo y análisis a fondo): planea cerca del mínimo, <strong>" + fmt(P.total) + " " + m.u + "</strong>." : P.k === nP ? "Todos los elementos piden más participantes: planea cerca del máximo, <strong>" + fmt(P.total) + " " + m.u + "</strong>, y considera si el objetivo puede acotarse." : P.k + " de " + nP + " elementos piden más participantes: planea <strong>" + fmt(P.total) + " " + m.u + "</strong> y registra, entrevista por entrevista, si aparecen códigos nuevos para decidir cuándo parar.");
+  }
+  calc();
+}
+
+/* Métodos mixtos: dos componentes y la relación entre sus muestras */
+function mtMixto(c){
+  const X = MT.mx;
+  if(X.nq === null) X.nq = nSimple();
+  if(X.nc === null) X.nc = planCual().total;
+  const DIS = { convergente:["Convergente", "Los dos componentes se recogen en el mismo periodo y se comparan o se combinan al analizar."],
+    explicativo:["Explicativo secuencial", "Primero el componente cuantitativo; después el cualitativo explica sus resultados. Los participantes cualitativos se eligen entre los del componente cuantitativo (conexión por el muestreo)."],
+    exploratorio:["Exploratorio secuencial", "Primero el componente cualitativo; sus hallazgos construyen el instrumento o la intervención que se prueba después en el componente cuantitativo."] };
+  const REL = { identica:["Idéntica", "Las mismas personas participan en los dos componentes."], paralela:["Paralela", "Personas distintas de la misma población."],
+    anidada:["Anidada", "Los participantes del componente cualitativo son un subgrupo de los del cuantitativo."], multinivel:["Multinivel", "Personas de niveles distintos, por ejemplo, pacientes en un componente y profesionales en el otro."] };
+  const grid = el("div",{class:"m-grid"}), ins = el("div",{class:"m-inputs"}), out = el("div",{class:"m-out", "aria-live":"polite"});
+  grid.appendChild(ins); grid.appendChild(out); c.appendChild(grid);
+  const lec = M.reading();
+  ins.appendChild(el("p",{class:"m-step-k"},["Tu diseño"]));
+  ins.appendChild(campoS({ id:"mt-dis", l:"Diseño mixto", ops:Object.keys(DIS).map(k=> [k, DIS[k][0]]), v:X.dis, cambia:v=>{ X.dis = v; calc(); } }));
+  ins.appendChild(campoS({ id:"mt-rel", l:"Relación entre las muestras", ops:Object.keys(REL).map(k=> [k, REL[k][0] + ": " + REL[k][1]]), v:X.rel, cambia:v=>{ X.rel = v; calc(); } }));
+  ins.appendChild(campoN({ id:"mt-nq", l:"Componente cuantitativo (participantes)", v:X.nq, min:2, max:1e7, step:1, ayuda:"Valor inicial: el del aleatorio simple con los valores de este selector. Cámbialo por el tuyo.", cambia:x=>{ X.nq = Math.round(x); calc(); } }));
+  ins.appendChild(campoN({ id:"mt-nc", l:"Componente cualitativo (participantes o grupos)", v:X.nc, min:1, max:1e5, step:1, ayuda:"Valor inicial: el número planeado en «Diseños cualitativos».", cambia:x=>{ X.nc = Math.round(x); calc(); } }));
+  c.appendChild(el("p",{class:"muted small"}, citarM("Diseños según Fetters, Curry y Creswell [15]; relación entre las muestras según Onwuegbuzie y Collins [16].")));
+  c.appendChild(lec);
+  function calc(){
+    out.innerHTML = "";
+    const comp = X.rel === "identica" || X.rel === "anidada", total = comp ? Math.max(X.nq, X.nc) : X.nq + X.nc, malo = X.rel === "anidada" && X.nc > X.nq;
+    out.appendChild(resBox("Personas distintas que debes reclutar", fmt(total), [ "Cuantitativo: " + fmt(X.nq) + ". Cualitativo: " + fmt(X.nc) + ".", comp ? "Los participantes se comparten entre componentes." : "Los componentes no comparten participantes." ]));
+    if(malo) out.appendChild(el("p",{class:"m-err"},["En una muestra anidada, el componente cualitativo no puede tener más personas que el cuantitativo."]));
+    const conflicto = X.dis === "exploratorio" && X.rel === "anidada" ? " Ojo: en un diseño exploratorio el componente cualitativo va primero, así que no puede salir de la muestra cuantitativa; una relación paralela o multinivel encaja mejor." : X.dis === "explicativo" && X.rel === "paralela" ? " Ojo: en un diseño explicativo secuencial lo usual es elegir a los participantes cualitativos entre los cuantitativos (relación anidada) para explicar sus propios resultados." : "";
+    leeR(lec, "<strong>" + esc(DIS[X.dis][0]) + ".</strong> " + esc(DIS[X.dis][1]) + " <strong>Relación " + esc(REL[X.rel][0].toLowerCase()) + ":</strong> " + esc(REL[X.rel][1]) + " En total reclutas " + fmt(total) + " personas distintas." + conflicto);
+  }
+  calc();
+}
+
+/* Vida real con puntaje de propensión: tamaño de un ensayo con la misma proporción de tratados, multiplicado por el
+   factor de inflación de la varianza (VIF) estimado con la tabla 1 de Austin 2021 (log VIF; prevalencia de referencia 10 %). */
+const VIF_COEF = {
+  ate:{ t:"Efecto en toda la población (ATE)", b:[10.88, -34.53, 28.03], prev:{ 0.1:0, 0.2:-0.16, 0.3:-0.25, 0.4:-0.34, 0.5:-0.36, 0.6:-0.36, 0.7:-0.21, 0.8:-0.18, 0.9:0 } },
+  att:{ t:"Efecto en los tratados (ATT)", b:[8.65, -29.9, 24.84], prev:{ 0.1:0, 0.2:0.09, 0.3:0.24, 0.4:0.36, 0.5:0.39, 0.6:0.48, 0.7:0.55, 0.8:0.61, 0.9:0.66 } },
+  ow:{ t:"Pesos de superposición (overlap)", b:[1.18, -4.59, 4.21], prev:{ 0.1:0, 0.2:0.06, 0.3:0.09, 0.4:0.1, 0.5:0.1, 0.6:0.1, 0.7:0.09, 0.8:0.06, 0.9:0 } }
+};
+const vifDe = (peso, c, prev)=>{ const k = VIF_COEF[peso]; return Math.exp(k.b[0] + k.b[1]*c + k.b[2]*c*c + k.prev[prev]); };
+/* n de tratados para comparar dos proporciones con r controles por tratado; con r = 1 es la fórmula de la hoja COCA */
+function nDosProp(p1, p2, zA, zB, r){
+  const pb = (p1 + r*p2)/(1 + r);
+  return Math.pow(zA*Math.sqrt(pb*(1 - pb)*(1 + 1/r)) + zB*Math.sqrt(p1*(1 - p1) + p2*(1 - p2)/r), 2)/Math.pow(p1 - p2, 2);
+}
+function mtReal(c){
+  const W = MT.rw;
+  const grid = el("div",{class:"m-grid"}), ins = el("div",{class:"m-inputs"}), out = el("div",{class:"m-out", "aria-live":"polite"});
+  grid.appendChild(ins); grid.appendChild(out); c.appendChild(grid);
+  const fx = el("div",{class:"m-formula"}), lec = M.reading();
+  ins.appendChild(el("p",{class:"m-step-k"},["Tu estudio"]));
+  ins.appendChild(campoN({ id:"mt-p1", l:"Desenlace esperado con el tratamiento (p₁)", u:"%", v:r1(W.p1*100), min:0.5, max:99.5, step:0.5, cambia:x=>{ W.p1 = x/100; calc(); } }));
+  ins.appendChild(campoN({ id:"mt-p2", l:"Desenlace esperado sin el tratamiento (p₂)", u:"%", v:r1(W.p0*100), min:0.5, max:99.5, step:0.5, cambia:x=>{ W.p0 = x/100; calc(); } }));
+  ins.appendChild(campoS({ id:"mt-rconf", l:"Nivel de confianza (dos colas)", ops:CONF.map(x=> [x, confTxt(x)]), v:MT.conf, cambia:v=>{ MT.conf = +v; calc(); } }));
+  ins.appendChild(campoS({ id:"mt-poder", l:"Poder estadístico (1 − β)", ops:[0.80, 0.85, 0.90, 0.95].map(x=> [x, pct(x, 0)]), v:W.poder, cambia:v=>{ W.poder = +v; calc(); } }));
+  ins.appendChild(campoS({ id:"mt-prev", l:"Proporción de la cohorte que recibe el tratamiento", ops:[0.1,0.2,0.3,0.4,0.5,0.6,0.7,0.8,0.9].map(x=> [x, pct(x, 0)]), v:W.prev, cambia:v=>{ W.prev = +v; calc(); } }));
+  ins.appendChild(campoN({ id:"mt-c", l:"Estadístico c esperado del modelo de propensión", v:W.c, min:0.55, max:0.95, step:0.01, ayuda:"Mide cuánto se diferencian tratados y no tratados: 0,5 es nada; cerca de 1, casi no se superponen.", cambia:x=>{ W.c = x; calc(); } }));
+  ins.appendChild(campoS({ id:"mt-peso", l:"Tipo de ponderación", ops:Object.keys(VIF_COEF).map(k=> [k, VIF_COEF[k].t]), v:W.peso, cambia:v=>{ W.peso = v; calc(); } }));
+  ins.appendChild(campoN({ id:"mt-ret", l:"Si emparejas 1:1: tratados que encuentran pareja", u:"%", v:r1(W.ret*100), min:10, max:100, step:1, cambia:x=>{ W.ret = x/100; calc(); } }));
+  c.appendChild(el("h4",{class:"mt-h"},["La fórmula, con tus números"])); c.appendChild(fx); c.appendChild(lec);
+  function calc(){
+    out.innerHTML = ""; fx.innerHTML = "";
+    if(Math.abs(W.p1 - W.p0) < 1e-9){ out.appendChild(el("p",{class:"m-err"},["Las dos proporciones son iguales: no hay diferencia que detectar."])); leeR(lec, "Cambia una de las dos proporciones."); return; }
+    const zA = zDe(MT.conf), zB = normInv(W.poder), pr = W.prev, r = (1 - pr)/pr;
+    const n1 = nDosProp(W.p1, W.p0, zA, zB, r), nT = nEnt(n1), nC = nEnt(n1*r), nECA = nT + nC;
+    const vif = vifDe(W.peso, W.c, pr), nObs = nEnt(nECA*vif);
+    const nPar = nEnt(nDosProp(W.p1, W.p0, zA, zB, 1)), trat = nEnt(nPar/W.ret), coh = nEnt(trat/pr);
+    out.appendChild(resBox("Cohorte necesaria con ponderación", "n = " + fmt(nObs), [ "Ensayo equivalente: " + fmt(nECA) + " (" + fmt(nT) + " tratados y " + fmt(nC) + " no tratados).", "Factor de inflación de la varianza: " + fmt(vif, 2) + ".", "Si emparejas 1:1: " + fmt(nPar) + " pares; necesitas unos " + fmt(trat) + " tratados y una cohorte de unas " + fmt(coh) + " personas." ]));
+    fx.appendChild(el("p",{class:"m-formula-k"},["1. Tratados en un ensayo con " + fmt(r, 2) + " no tratados por cada tratado (r); con r = 1 es la fórmula de la hoja COCA:"]));
+    fx.appendChild(fraccion("[ Z₁₋α/₂ · √(p̄ · (1 − p̄) · (1 + 1/r)) + Z₁₋β · √(p₁(1 − p₁) + p₂(1 − p₂)/r) ]²", "(p₁ − p₂)²"));
+    fx.appendChild(fxLinea("p̄ = (<i>p</i><sub>1</sub> + r · <i>p</i><sub>2</sub>) / (1 + r) = " + f2((W.p1 + r*W.p0)/(1 + r)) + "; <i>n</i><sub>tratados</sub> = " + fmt(n1, 2) + " → " + fmt(nT) + "; no tratados = r · <i>n</i> = " + fmt(nC)));
+    fx.appendChild(el("p",{class:"m-formula-k"},["2. Factor de inflación de la varianza (VIF) por ponderar:"]));
+    const k = VIF_COEF[W.peso];
+    fx.appendChild(fxLinea("VIF = exp( " + fmt(k.b[0], 2) + " " + (k.b[1] < 0 ? "− " : "+ ") + fmt(Math.abs(k.b[1]), 2) + " · c + " + fmt(k.b[2], 2) + " · c² " + (k.prev[pr] < 0 ? "− " : "+ ") + fmt(Math.abs(k.prev[pr]), 2) + " ) con c = " + fmt(W.c, 2) + " → VIF = " + fmt(vif, 2)));
+    fx.appendChild(fxLinea("3. <i>n</i><sub>cohorte</sub> = " + fmt(nECA) + " · " + fmt(vif, 2) + " = " + fmt(nObs)));
+    fx.appendChild(fxLinea("4. Emparejamiento 1:1: tratados = pares / proporción con pareja = " + fmt(nPar) + " / " + fmt(W.ret, 2) + " = " + fmt(trat) + "; cohorte = tratados / " + fmt(pr, 1) + " = " + fmt(coh)));
+    fx.appendChild(el("p",{class:"muted small"}, citarM("Coeficientes de la tabla 1 de Austin 2021, para la proporción de tratados elegida [17]. El paso 4 es aritmética del aula a partir de la pregunta planteada en la discusión del foro Datamethods [19].")));
+    leeR(lec, "Un ensayo aleatorizado con " + pct(pr, 0) + " de tratados necesitaría " + fmt(nECA) + " personas para detectar " + pp(W.p1) + " % frente a " + pp(W.p0) + " % con " + pct(W.poder, 0) + " de poder. Al ponderar con " + esc(k.t.toLowerCase()) + " y un estadístico c de " + fmt(W.c, 2) + ", la varianza crece " + fmt(vif, 2) + " veces, así que la cohorte debe tener unas <strong>" + fmt(nObs) + "</strong> personas." + (vif > 2 ? " Un VIF mayor de 2 quiere decir que la ponderación reduce el tamaño efectivo a menos de la mitad: considera pesos de superposición." : "") + " Si emparejas y solo " + pct(W.ret, 0) + " de los tratados encuentra pareja, necesitas una cohorte de unas " + fmt(coh) + " personas.");
+  }
+  calc();
 }
 
 /* ============================================================ ÁRBOL DE DECISIÓN */
@@ -5729,12 +6164,12 @@ function resumen(){
   const b = $("resumen");
   b.appendChild(el("p",null,["Este documento acompaña un curso de investigación clínica. Reúne en un solo lugar lo que se necesita para pasar de una pregunta clínica a un artículo: herramientas para practicar, calculadoras que muestran sus fórmulas y enlaces a las guías originales."]));
   b.appendChild(el("p",null,["Está organizado en cuatro partes. La primera ayuda a planear el estudio; la segunda, a leer y evaluar artículos; la tercera, a sintetizar evidencia y publicar; la cuarta reúne mapas mentales, glosario y referencias. Cada sección abre con su idea clave en una frase y termina con la pregunta siguiente."]));
-  const r = efectoCalc({ a:15, n1:100, c:20, n2:100 }), v0 = MS.vals.CAIN, n0 = nEnt(nDe("CAIN", v0)), nMitad = nEnt(nEnX(HOJA.CAIN, v0, v0.d/2));
+  const r = efectoCalc({ a:15, n1:100, c:20, n2:100 });
   M.sub(b, "resumen-relato", "El recorrido, paso a paso", MOB() ? "Cada paso trae su gráfico; tócalo para ver el detalle." : "Desplázate: el gráfico de la derecha cambia con cada paso.");
   M.story(b, [
     { t:"Todo empieza con una pregunta bien formulada", d:"Una pregunta de efecto se arma con PICO: población, intervención, comparador y desenlace. Una revisión de alcance usa PCC: población, concepto y contexto.", cap:"Dos esquemas para dos tipos de pregunta", draw:picoSVG, note:"Fuentes: Cochrane Handbook y JBI.", sec:"temas" },
-    { t:"El método define el diseño, no el título", d:"El aula distingue " + DIS.length + " diseños: en los estudios primarios, según quién asignó la intervención, si hubo azar y cómo se formaron los grupos; en las revisiones, según cómo se buscó la evidencia. El árbol de decisión llega a cada uno con una a cinco preguntas.", cap:"Los " + DIS.length + " diseños del árbol, por familia", draw:familiasSVG, note:"Agrupación según las ramas del árbol de decisión del aula.", sec:"diseno" },
-    { t:"Cuántos participantes: la precisión manda", d:"Para estimar una prevalencia de 50 % con ±5 puntos y 95 % de confianza se necesitan " + fmt(n0) + " personas; con ±2,5 puntos, " + fmt(nMitad) + ". Pedir el doble de precisión casi cuadruplica la muestra.", cap:"Tamaño de la muestra según la precisión (marco desconocido)", draw:()=> curvaSVG(HOJA.CAIN, v0, true), note:"Hoja CAIN del Excel de muestreo; n redondeado al entero superior.", sec:"muestra" },
+    { t:"El objetivo define el diseño, no el título", d:"El aula distingue " + DIS.length + " diseños: en los estudios primarios, según quién asignó la intervención, si hubo azar y cómo se formaron los grupos; en las revisiones, según cómo se buscó la evidencia. El árbol de decisión llega a cada uno con una a cinco preguntas.", cap:"Los " + DIS.length + " diseños del árbol, por familia", draw:familiasSVG, note:"Agrupación según las ramas del árbol de decisión del aula.", sec:"diseno" },
+    { t:"Cuántos participantes: depende de la prevalencia y de la precisión", d:"Para estimar una prevalencia, el tamaño de la muestra depende de tres valores: la prevalencia que esperas, el error que aceptas (la precisión) y el nivel de confianza. Escribe otros valores en los encabezados de la tabla o cambia la confianza y mira cuántas personas necesitas. En la sección completa eliges además el tipo de muestreo.", cap:"Personas necesarias para estimar una prevalencia", draw:()=> tablaSens(SENS_R, "rs").nodo, note:"Fórmula de las hojas CAIN (sin N) y CAFI (con N) del Excel de muestreo; n redondeado al entero superior.", sec:"muestra" },
     { t:"Cada diseño tiene su guía de reporte y su herramienta", d:"La guía dice qué debe contar el artículo; la herramienta, cuánto confiar en lo que cuenta. Un ensayo aleatorizado se reporta con CONSORT 2025 y se evalúa con RoB 2.", cap:"Guía de reporte y herramienta de evaluación por diseño", draw:matrizSVG, note:"Fuentes: red EQUATOR, riskofbias.info, JBI y QUADAS.", sec:"diseno" },
     { t:"Un efecto se lee con su tamaño y su precisión", d:"Con 15 de 100 eventos en el grupo tratado y 20 de 100 en el control, el RR es " + fmt(r.rr, 2) + ", pero su IC 95 % va de " + fmt(r.rrLo, 2) + " a " + fmt(r.rrHi, 2) + " e incluye 1: el estudio no demuestra diferencia. La reducción absoluta es de " + fmt(r.rar*100, 0) + " puntos y el NNT, " + fmt(Math.ceil(r.nnt - 1e-9)) + ".", cap:"Riesgos por grupo y efecto relativo con su intervalo", draw:()=> efectoSVG(r, true), note:"Ejemplo de la calculadora de efecto; IC por el método logarítmico.", sec:"efecto" },
     { t:"En una revisión con IA, la IA propone y el equipo decide", d:"Diez fases, del protocolo al reporte. En cada una la IA puede acelerar una tarea, y una persona verifica y toma la decisión final.", cap:"Las diez fases de una revisión sistemática con apoyo de IA", draw:()=> fasesSVG(true), note:"Basado en la declaración conjunta de Cochrane, Campbell, JBI y CEE (2025).", sec:"revision" },

@@ -9,7 +9,7 @@ window.CONTENIDO = {
     etiqueta: "Material didáctico",
     titulo: "De la pregunta clínica al artículo publicable",
     lede: "Un recorrido para estudiantes y docentes: formular la pregunta, reconocer el diseño, calcular el tamaño de la muestra, leer críticamente, interpretar los números, hacer una revisión sistemática con apoyo de inteligencia artificial y entregar un manuscrito bien citado.",
-    corte: "Versión " + A.meta.version + " · actualizado el 27 de noviembre de 2026",
+    corte: "Versión " + A.meta.version + " · actualizado el 8 de diciembre de 2026",
     autor: A.meta.autor,
     autorCred: "Doctor en Modelado y Gestión de Políticas Públicas; médico, epidemiólogo y economista de la salud; MBA y máster en bioestadística",
     institucion: "",

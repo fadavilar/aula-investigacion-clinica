@@ -301,7 +301,7 @@ function iaAjuste(b){
 
 /* ============================================================ FUENTES DEL MÓDULO */
 function fuentes(b){
-  b.appendChild(el("p",null,["Estas son las fuentes que respaldan las secciones 'Evalúa tu pregunta con FINER', 'Se escribe en un orden y se lee en otro' y 'La IA como revisora, no como autora'. Cada marca [n] de esas secciones lleva aquí. Junto a cada fuente verás qué respalda y cuál es su límite."]));
+  b.appendChild(el("p",null,["Estas son las fuentes que respaldan las secciones 'Evalúa tu pregunta con FINER', 'Se escribe en un orden y se lee en otro', 'La IA como revisora, no como autora' y el selector de tipos de muestreo de '¿Cuántos participantes necesitas?'. Cada marca [n] de esas secciones lleva aquí. Junto a cada fuente verás qué respalda y cuál es su límite."]));
   const ol = el("ol",{class:"ref-list fm-list"});
   (A.fuentesMetodo || []).forEach(f=>{
     ol.appendChild(el("li",{ id:"fm-" + f.id, value: String(f.id), tabindex:"-1" },[

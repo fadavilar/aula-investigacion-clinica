@@ -3,8 +3,8 @@ window.APP = {
   meta: {
     titulo: 'Aula de investigación clínica',
     subtitulo: 'Lectura crítica, revisiones sistemáticas con apoyo de IA, gestores de referencias y normas ofimáticas',
-    version: '0.7.0',
-    actualizado: '2026-12-07',
+    version: '0.8.0',
+    actualizado: '2026-12-08',
     autor: 'Fabian Antonio Dávila Ramírez'
   },
 
@@ -363,6 +363,63 @@ window.APP = {
              { k: 'v1', s: 's₁²', l: 'Varianza del grupo 1', v: 23.2, min: 0.01, max: 100000, step: 0.1, tipo: 'dec' },
              { k: 'v2', s: 's₂²', l: 'Varianza del grupo 2', v: 23.2, min: 0.01, max: 100000, step: 0.1, tipo: 'dec' },
              { k: 'dif', s: 'x̄₁ − x̄₂', l: 'Diferencia propuesta entre los promedios', v: 2.5, min: 0.001, max: 100000, step: 0.1, tipo: 'dec' } ] }
+    ],
+    /* Tipos de muestreo y casos especiales de la sección «¿Cuántos participantes necesitas?». Las marcas [n] remiten a fuentesMetodo. */
+    tipos: [
+      { id: 'simple', grupo: 'Probabilístico', t: 'Aleatorio simple',
+        def: 'Cada persona del listado completo de la población (el marco muestral) tiene la misma probabilidad de ser elegida; se sortea con una lista de números aleatorios [9].',
+        ej: 'Estimar la prevalencia de hipertensión no controlada en los pacientes inscritos en un programa de enfermedades crónicas.',
+        cuid: 'Necesitas el listado completo y actualizado de la población.' },
+      { id: 'sistematico', grupo: 'Probabilístico', t: 'Sistemático (por intervalo)',
+        def: 'Se elige a una persona cada cierto intervalo fijo (k), a partir de un arranque al azar. Si las personas llegan en orden a un mismo sitio, a veces no hace falta el listado completo [9].',
+        ej: 'Estimar la proporción de egresos con conciliación de medicamentos, revisando una de cada k historias clínicas del año.',
+        cuid: 'Si el listado sigue un ciclo que coincide con el intervalo (turnos, días de la semana), la muestra se sesga.' },
+      { id: 'estratificado', grupo: 'Probabilístico', t: 'Estratificado',
+        def: 'La población se divide en subgrupos homogéneos (estratos), como sexo, edad o servicio, y se sortea dentro de cada uno. Así los grupos pequeños quedan representados [9].',
+        ej: 'Estimar la cobertura de vacunación contra influenza en mayores de 60 años atendidos en tres servicios, con representación de cada servicio.',
+        cuid: 'Aquí se usa asignación proporcional: cada estrato aporta según su tamaño. Si necesitas una estimación precisa dentro de cada estrato, calcula la muestra de cada uno por separado.' },
+      { id: 'conglomerados', grupo: 'Probabilístico', t: 'Por conglomerados o en varias etapas',
+        def: 'Se sortean grupos naturales (colegios, barrios, consultorios) y después personas dentro de ellos; se usa cuando no existe un listado de todas las personas. Cuando la selección pasa por varias etapas se llama polietápico [9].',
+        ej: 'Estimar la prevalencia de anemia en escolares de un municipio, sorteando primero colegios y luego estudiantes.',
+        cuid: 'Las personas de un mismo conglomerado se parecen entre sí: eso reduce la información y obliga a aumentar la muestra con el efecto de diseño. Aumentar el número de conglomerados rinde más que aumentar las personas por conglomerado [10].' },
+      { id: 'consecutivo', grupo: 'No probabilístico', t: 'Consecutivo o por conveniencia',
+        def: 'Se incluye a todas las personas que cumplen los criterios a medida que llegan, durante un periodo, hasta completar la muestra. Es el muestreo más usado en investigación clínica, pero no garantiza que todos tengan la misma probabilidad de ser elegidos [9].',
+        ej: 'Describir la frecuencia de delirium en los mayores de 65 años que ingresan a hospitalización durante seis meses.',
+        cuid: 'La fórmula da la precisión esperada, pero no corrige el sesgo de selección: describe bien a quienes llegan a ese servicio, no necesariamente a toda la población.' },
+      { id: 'intencional', grupo: 'No probabilístico', t: 'Intencional (por juicio)',
+        def: 'Los investigadores eligen a quienes tienen las características o la experiencia que el estudio necesita [9]. Es el muestreo no probabilístico más usado en investigación cualitativa, y su tamaño suele justificarse con la saturación [11].',
+        ej: 'Comprender cómo deciden los pacientes con insuficiencia cardiaca suspender un medicamento, eligiendo a quienes lo han suspendido.',
+        cuid: 'No sirve para estimar prevalencias: describe y explica experiencias.' },
+      { id: 'bola', grupo: 'No probabilístico', t: 'Bola de nieve',
+        def: 'Cada participante invita a otras personas de la misma población. Se usa cuando la población es difícil de ubicar en un solo lugar [9].',
+        ej: 'Explorar las barreras de acceso a la atención en salud de personas en situación de calle.',
+        cuid: 'Las redes de los primeros participantes marcan la muestra: diversifica los puntos de partida.' },
+      { id: 'cualitativo', grupo: 'Casos especiales', t: 'Diseños cualitativos',
+        def: 'En los diseños cualitativos el tamaño no se calcula con una fórmula de precisión ni de poder: se planea con la evidencia empírica sobre saturación [13] y con el poder de información de la muestra [14], y se confirma durante el análisis.',
+        ej: 'Comprender la experiencia de los cuidadores de pacientes en hemodiálisis.',
+        cuid: 'Declara en el protocolo el número planeado y cómo vas a decidir que alcanzaste la saturación.' },
+      { id: 'mixto', grupo: 'Casos especiales', t: 'Métodos mixtos',
+        def: 'Combinan un componente cuantitativo y uno cualitativo. Cada componente tiene su propio tamaño de muestra, y el diseño define en qué orden se recogen los datos y cómo se conectan [15] [16].',
+        ej: 'Medir la adherencia al tratamiento antihipertensivo con una encuesta y explicar con entrevistas por qué algunos pacientes no la logran.',
+        cuid: 'Calcula el componente cuantitativo con su fórmula y el cualitativo por saturación; después decide si los participantes se comparten entre componentes.' },
+      { id: 'real', grupo: 'Casos especiales', t: 'Vida real con puntaje de propensión',
+        def: 'Los estudios con datos de vida real (historias clínicas, registros) comparan tratamientos que no se asignaron al azar. El puntaje de propensión es la probabilidad de recibir el tratamiento según las características basales, y se usa para emparejar, estratificar o ponderar [18].',
+        ej: 'Comparar la mortalidad a 30 días entre pacientes con y sin un tratamiento en una cohorte de historias clínicas electrónicas, ponderando por puntaje de propensión.',
+        cuid: 'La ponderación reduce el tamaño efectivo de la muestra y el emparejamiento deja por fuera a quienes no encuentran pareja: calcula la muestra como en un ensayo y después auméntala [17] [19].' }
+    ],
+    /* Rangos empíricos de saturación por método (fuentes [11] a [13]) y elementos del poder de información (fuente [14]) */
+    cualMetodos: [
+      { id: 'ent', t: 'Entrevistas individuales', min: 9, max: 17, u: 'entrevistas',
+        nota: 'En una revisión sistemática de estudios empíricos, la saturación se alcanzó entre 9 y 17 entrevistas, sobre todo con poblaciones homogéneas y objetivos acotados [13]. En un estudio con 60 entrevistas, ocurrió dentro de las primeras 12, y los elementos de los metatemas aparecían desde la sexta [11].' },
+      { id: 'gf', t: 'Grupos focales', min: 4, max: 8, u: 'grupos focales',
+        nota: 'La misma revisión encontró saturación entre 4 y 8 grupos focales [13]. En 40 grupos focales, más de 80 % de los temas apareció en 2 o 3 grupos y 90 % en 3 a 6 [12].' }
+    ],
+    poderInfo: [
+      { k: 'obj', t: 'Objetivo del estudio', menos: 'Estrecho', mas: 'Amplio' },
+      { k: 'esp', t: 'Especificidad de la muestra', menos: 'Densa: tienen justo la experiencia que estudias', mas: 'Escasa: la experiencia es parcial o variada' },
+      { k: 'teo', t: 'Teoría establecida', menos: 'El estudio se apoya en una teoría', mas: 'Sin teoría de base' },
+      { k: 'dia', t: 'Calidad del diálogo', menos: 'Fuerte', mas: 'Débil' },
+      { k: 'ana', t: 'Estrategia de análisis', menos: 'A fondo, en pocos casos', mas: 'Comparación entre muchos casos' }
     ]
   },
 
@@ -444,9 +501,20 @@ window.APP = {
     { id: 5, cita: "Hamm B, Marti-Bonmati L, Sardanelli F, en nombre de los editores jefe de las revistas de la ESR. ESR Journals editors' joint statement on Guidelines for the Use of Large Language Models by Authors, Reviewers, and Editors. Insights Imaging. 2024;15:18.", doi: '10.1186/s13244-023-01600-9', url: 'https://doi.org/10.1186/s13244-023-01600-9', respalda: 'Qué detalles registrar del uso de IA.', limite: 'Es una política de un grupo de revistas, no una norma universal.' },
     { id: 6, cita: 'Walters WH, Wilder EI. Fabrication and errors in the bibliographic citations generated by ChatGPT. Sci Rep. 2023;13:14045.', doi: '10.1038/s41598-023-41032-5', url: 'https://doi.org/10.1038/s41598-023-41032-5', respalda: 'Referencias inventadas por modelos de lenguaje (55 % con GPT-3.5 y 18 % con GPT-4 en su muestra).', limite: 'Modelos de 2023; los actuales pueden diferir.' },
     { id: 7, cita: 'Springer Nature. Structuring your manuscript. Consultado el 7 de diciembre de 2026.', url: 'https://www.springernature.com/gp/authors/campaigns/writing-a-manuscript/structuring-your-manuscript', respalda: 'Orden de redacción frente a orden de publicación.', limite: 'Es una recomendación editorial, no una norma.' },
-    { id: 8, cita: "Katz MJ. From research to manuscript: a guide to scientific writing. Dordrecht: Springer; 2009. Capítulo 'Composing the sections of a research paper'.", doi: '10.1007/978-1-4020-9467-5_7', url: 'https://doi.org/10.1007/978-1-4020-9467-5_7', respalda: 'El orden de la versión publicada no es el mejor orden de redacción.', limite: 'La página pública solo muestra el inicio del capítulo.' }
+    { id: 8, cita: "Katz MJ. From research to manuscript: a guide to scientific writing. Dordrecht: Springer; 2009. Capítulo 'Composing the sections of a research paper'.", doi: '10.1007/978-1-4020-9467-5_7', url: 'https://doi.org/10.1007/978-1-4020-9467-5_7', respalda: 'El orden de la versión publicada no es el mejor orden de redacción.', limite: 'La página pública solo muestra el inicio del capítulo.' },
+    { id: 9, cita: 'Elfil M, Negida A. Sampling methods in clinical research; an educational review. Emerg (Tehran). 2017;5(1):e52.', url: 'https://pmc.ncbi.nlm.nih.gov/articles/PMC5325924/', respalda: 'Definiciones del muestreo probabilístico (aleatorio simple, sistemático, estratificado y por conglomerados) y no probabilístico (por conveniencia, por juicio y bola de nieve).', limite: 'Es una revisión educativa breve, sin fórmulas de tamaño de muestra (PMID 28286859).' },
+    { id: 10, cita: 'Killip S, Mahfoud Z, Pearce K. What is an intracluster correlation coefficient? Crucial concepts for primary care researchers. Ann Fam Med. 2004;2(3):204-8.', doi: '10.1370/afm.141', url: 'https://doi.org/10.1370/afm.141', respalda: 'El coeficiente de correlación intraclase y el tamaño del conglomerado reducen el tamaño efectivo de la muestra; aumentar el número de conglomerados rinde más que aumentar su tamaño.', limite: 'Los ejemplos son de atención primaria; el coeficiente hay que tomarlo de estudios previos parecidos.' },
+    { id: 11, cita: 'Guest G, Bunce A, Johnson L. How many interviews are enough? Field Methods. 2006;18(1):59-82.', doi: '10.1177/1525822X05279903', url: 'https://doi.org/10.1177/1525822X05279903', respalda: 'En 60 entrevistas, la saturación ocurrió dentro de las primeras 12 y los elementos de los metatemas aparecían desde la sexta; el muestreo intencional suele justificarse por saturación.', limite: 'Es un solo estudio, con una población relativamente homogénea.' },
+    { id: 12, cita: 'Guest G, Namey E, McKenna K. How many focus groups are enough? Building an evidence base for nonprobability sample sizes. Field Methods. 2017;29(1):3-22.', doi: '10.1177/1525822X16639015', url: 'https://doi.org/10.1177/1525822X16639015', respalda: 'En 40 grupos focales, más de 80 % de los temas apareció en 2 o 3 grupos y 90 % en 3 a 6.', limite: 'Es un solo conjunto de datos sobre un tema de salud; los autores discuten hasta dónde se generaliza.' },
+    { id: 13, cita: 'Hennink M, Kaiser BN. Sample sizes for saturation in qualitative research: a systematic review of empirical tests. Soc Sci Med. 2022;292:114523.', doi: '10.1016/j.socscimed.2021.114523', url: 'https://doi.org/10.1016/j.socscimed.2021.114523', respalda: 'La saturación se alcanzó entre 9 y 17 entrevistas o entre 4 y 8 grupos focales, sobre todo con poblaciones homogéneas y objetivos acotados.', limite: 'Los estudios con varios países, metatemas o saturación de significado necesitaron muestras más grandes.' },
+    { id: 14, cita: 'Malterud K, Siersma VD, Guassora AD. Sample size in qualitative interview studies: guided by information power. Qual Health Res. 2016;26(13):1753-60.', doi: '10.1177/1049732315617444', url: 'https://doi.org/10.1177/1049732315617444', respalda: 'Poder de información: cuanta más información relevante aporta la muestra, menos participantes se necesitan; depende del objetivo, la especificidad de la muestra, la teoría, la calidad del diálogo y la estrategia de análisis.', limite: 'Es un modelo conceptual: no convierte cada elemento en un número de participantes.' },
+    { id: 15, cita: 'Fetters MD, Curry LA, Creswell JW. Achieving integration in mixed methods designs: principles and practices. Health Serv Res. 2013;48(6 Pt 2):2134-56.', doi: '10.1111/1475-6773.12117', url: 'https://doi.org/10.1111/1475-6773.12117', respalda: 'Los tres diseños mixtos básicos (convergente, explicativo secuencial y exploratorio secuencial) y la conexión de los componentes a través del muestreo.', limite: 'Trata la integración de los métodos, no el cálculo del tamaño de muestra.' },
+    { id: 16, cita: 'Onwuegbuzie AJ, Collins KMT. A typology of mixed methods sampling designs in social science research. Qual Rep. 2007;12(2):281-316.', doi: '10.46743/2160-3715/2007.1638', url: 'https://doi.org/10.46743/2160-3715/2007.1638', respalda: 'Tipología de los diseños de muestreo mixtos según el orden de los componentes y la relación entre las muestras cuantitativa y cualitativa.', limite: 'Viene de las ciencias sociales; sus ejemplos no son clínicos.' },
+    { id: 17, cita: 'Austin PC. Informing power and sample size calculations when using inverse probability of treatment weighting using the propensity score. Stat Med. 2021;40(27):6150-63.', doi: '10.1002/sim.9176', url: 'https://doi.org/10.1002/sim.9176', respalda: 'El factor de inflación de la varianza por ponderar con el puntaje de propensión se estima con la prevalencia del tratamiento y el estadístico c del modelo; la muestra de un ensayo equivalente se multiplica por ese factor (coeficientes de su tabla 1).', limite: 'Los coeficientes salen de simulaciones (estadístico c de 0,55 a 0,95 y prevalencia de 10 % a 90 %); el error de la estimación crece cuando las variables tienen distribuciones muy asimétricas.' },
+    { id: 18, cita: 'Austin PC. An introduction to propensity score methods for reducing the effects of confounding in observational studies. Multivariate Behav Res. 2011;46(3):399-424.', doi: '10.1080/00273171.2011.568786', url: 'https://doi.org/10.1080/00273171.2011.568786', respalda: 'Qué es el puntaje de propensión y cómo se usa: emparejamiento, estratificación, ponderación y ajuste por covariables.', limite: 'Es una introducción metodológica; no trata el tamaño de muestra.' },
+    { id: 19, cita: 'Sample size and power analysis for propensity score methods for causal inference in non-randomized interventional studies [Internet]. Foro Datamethods; 2022. Consultado el 8 de diciembre de 2026.', url: 'https://discourse.datamethods.org/t/sample-size-and-power-analysis-for-propensity-score-methods-for-causal-inference-in-non-randomized-interventional-studies/5733/5', respalda: 'Las preguntas prácticas al planear la muestra con puntaje de propensión: tamaño tras emparejar o ponderar, tamaño para el modelo de propensión y cuántos quedan tras emparejar; advierte que la muestra inicial suele ser mucho mayor que el doble de los pares emparejados.', limite: 'Es una discusión de foro, no una guía revisada por pares.' }
   ],
-  fuentesMetodoAviso: 'Fuentes verificadas el 7 de diciembre de 2026. Los enlaces pueden cambiar; si alguno no abre, busca la cita por su DOI o título.',
+  fuentesMetodoAviso: 'Fuentes verificadas el 7 de diciembre de 2026 (1 a 8) y el 8 de diciembre de 2026 (9 a 19). Los enlaces pueden cambiar; si alguno no abre, busca la cita por su DOI o título.',
 
   /* Método FINER para evaluar la pregunta (fuentes [1] y [2] de fuentesMetodo) */
   finer: {
