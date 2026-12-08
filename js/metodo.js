@@ -5,7 +5,7 @@
 const M = window.Motor, A = window.APP, el = M.el;
 
 /* almacenamiento: la sesión para borradores; el navegador para el registro de uso de IA. Sin almacenamiento, funciona en memoria */
-const hace = s=> ({ get(k){ try{ return JSON.parse(window[s].getItem(k) || "null"); }catch(e){ return null; } }, set(k, v){ try{ window[s].setItem(k, JSON.stringify(v)); }catch(e){} }, del(k){ try{ window[s].removeItem(k); }catch(e){} } });
+const hace = s=> ({ get(k){ try{ return JSON.parse(window[s].getItem(k) || "null"); }catch(e){ return null; } }, set(k, v){ try{ window[s].setItem(k, JSON.stringify(v)); }catch(e){} }, del(k){ try{ window[s].removeItem(k); }catch(e){} }, ok(){ try{ window[s].setItem("aula-ic-prueba","1"); window[s].removeItem("aula-ic-prueba"); return true; }catch(e){ return false; } } });
 const SES = hace("sessionStorage"), LOC = hace("localStorage");
 
 /* copia al portapapeles y avisa en msg */
@@ -213,5 +213,91 @@ function orden(b){
   pinta();
 }
 
-window.AULA_METODO = { finer, orden, citar, copia, SES, LOC };
+/* ============================================================ LA IA COMO REVISORA */
+/* Registro de uso de IA: un solo componente para esta sección y para la revisión sistemática (mismo almacenamiento).
+   Campos según la política de revistas citada [5]; la declaración sigue las recomendaciones citadas [4]. */
+const REG_KEY = "aula-ic-registro-ia", REG_VISTAS = [];
+const REG_CAMPOS = [
+  ["herr","Herramienta","Ej.: nombre del asistente de IA"],
+  ["ver","Versión o modelo","Ej.: nombre y versión del modelo"],
+  ["fab","Fabricante","Ej.: empresa que la ofrece"],
+  ["fecha","Fecha de acceso",""],
+  ["uso","Para qué se usó",""],
+  ["tarea","Qué le pediste","Ej.: revisar la coherencia de los objetivos"],
+  ["acep","Qué se aceptó","Ej.: la reformulación del objetivo 2"],
+  ["rech","Qué se rechazó","Ej.: dos objetivos nuevos que no planteé"],
+  ["verif","Cómo se verificó","Ej.: abrí cada referencia por su DOI"],
+  ["resp","Responsables","Ej.: autoras y autores del estudio"]
+];
+/* Copia en memoria: si el navegador no deja guardar, el registro dura mientras la página esté abierta. */
+let REG_MEM = [];
+const regLee = ()=>{ const x = LOC.get(REG_KEY); if(Array.isArray(x)) REG_MEM = x; return REG_MEM.slice(); };
+const regGuarda = L=>{ REG_MEM = L.slice(); LOC.set(REG_KEY, L); };
+const regBorra = ()=>{ REG_MEM = []; LOC.del(REG_KEY); };
+function registro(b, pref){
+  const usos = A.iaAjuste.usos.concat((A.fases || []).map(f=> "Revisión: " + f.nombre));
+  const form = el("div",{class:"decl"}), inp = {};
+  REG_CAMPOS.forEach(c=>{
+    const id = pref + "-" + c[0];
+    const x = c[0] === "uso" ? el("select",{id}, usos.map(u=> el("option",null,[u])))
+      : el("input",{ id, type: c[0] === "fecha" ? "date" : "text", placeholder: c[2] });
+    inp[c[0]] = x; x.addEventListener("input", decl); x.addEventListener("change", decl);
+    form.appendChild(el("label",{for:id},[c[1], x]));
+  });
+  if(pref === "rv") inp.uso.value = usos[usos.length - 1] && usos.find(u=> /^Revisión/.test(u)) || usos[0];
+  const outD = el("pre",{class:"out", tabindex:"0"}), msg = el("span",{class:"muted small", role:"status"});
+  const bCop = el("button",{type:"button", class:"btn btn-primary"},["Copiar declaración"]), bAdd = el("button",{type:"button", class:"btn"},["Agregar al registro"]);
+  const tabla = el("div",{class:"reg-tabla"}), bCsv = el("button",{type:"button", class:"btn"},["Exportar CSV"]), bBor = el("button",{type:"button", class:"btn"},["Borrar registro"]);
+  b.appendChild(form); b.appendChild(el("h4",null,["Declaración para la sección de métodos"])); b.appendChild(outD);
+  b.appendChild(el("div",{class:"tools-row"},[bCop, bAdd, msg]));
+  b.appendChild(el("h4",null,["Tu registro de uso de IA"]));
+  b.appendChild(el("p",{class:"muted small"},[LOC.ok() ? "Queda guardado solo en este navegador. Exporta el CSV para conservarlo o adjuntarlo a tu proyecto." : "Este navegador no permite guardar datos: el registro dura mientras la página esté abierta. Exporta el CSV antes de cerrarla."]));
+  b.appendChild(tabla); b.appendChild(el("div",{class:"tools-row"},[bCsv, bBor]));
+  const v = (k, alt)=> (inp[k].value || "").trim() || alt;
+  function decl(){
+    outD.textContent = "Declaración de uso de inteligencia artificial. Se utilizó " + v("herr","[herramienta]") + " (" + v("ver","[versión o modelo]") + "; " + v("fab","[fabricante]") + "; fecha de acceso: " + v("fecha","[fecha]") + ") para " + v("uso","[uso]").toLowerCase() + ": " + v("tarea","[qué se le pidió]") + ". Se aceptó: " + v("acep","[qué se aceptó]") + ". Se rechazó: " + v("rech","[qué se rechazó]") + ". Los resultados se verificaron así: " + v("verif","[cómo se verificó]") + ". La IA no figura como autora; la responsabilidad del contenido es de " + v("resp","[responsables]") + ".";
+  }
+  function pinta(){
+    const R = regLee(); tabla.innerHTML = "";
+    if(!R.length){ tabla.appendChild(el("p",{class:"muted"},["Aún no hay entradas."])); return; }
+    tabla.appendChild(M.tabla(["Fecha","Herramienta","Versión o modelo","Fabricante","Uso","Qué se aceptó","Qué se rechazó",""], R.map((r,i)=>{
+      const x = el("button",{type:"button", class:"btn btn-sm", "aria-label":"Quitar la entrada " + (i+1)},["Quitar"]);
+      x.addEventListener("click", ()=>{ const L = regLee(); L.splice(i,1); regGuarda(L); REG_VISTAS.forEach(f=> f()); });
+      return [r.fecha || "—", r.herr || "—", r.ver || "—", r.fab || "—", r.uso || "—", r.acep || "—", r.rech || "—", x]; }), "reg-tab"));
+  }
+  REG_VISTAS.push(pinta);
+  bCop.addEventListener("click", ()=> copia(outD.textContent, msg));
+  bAdd.addEventListener("click", ()=>{
+    const e = {}; REG_CAMPOS.forEach(c=> e[c[0]] = (inp[c[0]].value || "").trim());
+    if(!e.herr && !e.tarea){ msg.textContent = "Escribe al menos la herramienta o qué le pediste."; return; }
+    const L = regLee(); L.push(e); regGuarda(L); REG_VISTAS.forEach(f=> f()); msg.textContent = "Entrada agregada al registro.";
+  });
+  bCsv.addEventListener("click", ()=>{ const R = regLee(); if(!R.length){ msg.textContent = "El registro está vacío."; return; }
+    M.downloadCSV("registro_uso_IA.csv", REG_CAMPOS.map(c=> c[1]), R.map(r=> REG_CAMPOS.map(c=> r[c[0]] || ""))); });
+  bBor.addEventListener("click", ()=>{ if(!regLee().length) return; if(window.confirm("¿Borrar todas las entradas del registro de este navegador? No se puede deshacer.")){ regBorra(); REG_VISTAS.forEach(f=> f()); msg.textContent = "Registro borrado."; } });
+  decl(); pinta();
+}
+function iaAjuste(b){
+  const I = A.iaAjuste;
+  b.appendChild(el("p",null,[I.idea]));
+  M.sub(b, "ia-elementos", "Qué hace la IA y qué verificas tú, elemento por elemento");
+  I.elementos.forEach(e=>{
+    const msg = el("span",{class:"muted small", role:"status"}), bt = el("button",{type:"button", class:"btn btn-primary btn-sm"},["Copiar prompt"]);
+    bt.addEventListener("click", ()=> copia(e.prompt, msg));
+    b.appendChild(el("article",{class:"card ia-el", id:"ia-" + e.id},[
+      el("h4",null,[e.t]),
+      el("div",{class:"grid3 ia-tres"},[
+        el("p",null,[ el("strong",null,["La IA puede: "]), e.puede ]),
+        el("p",null,[ el("strong",null,["Tú verificas: "]), e.verificas ]),
+        el("p",{class:"ia-alerta"},[ el("strong",null,["Alerta: "]), e.alerta ]) ]),
+      el("pre",{class:"prompt-out", tabindex:"0", "aria-label":"Prompt para " + e.t.replace(/^\d+\.\s*/, "").toLowerCase()},[e.prompt]),
+      el("div",{class:"tools-row"},[bt, msg]) ]));
+  });
+  M.sub(b, "ia-fuentes", "Qué dicen las fuentes");
+  b.appendChild(el("ul",null, I.fuentes.map(t=> el("li",null, citar(t)))));
+  M.sub(b, "ia-registro", "Registro de uso de IA", "Anota cada uso: herramienta, versión o modelo, fabricante, fecha de acceso, para qué la usaste, qué aceptaste y qué rechazaste. Es el mismo registro de la revisión sistemática.");
+  registro(b, "ia");
+}
+
+window.AULA_METODO = { finer, orden, iaAjuste, registro, citar, copia, SES, LOC };
 })();

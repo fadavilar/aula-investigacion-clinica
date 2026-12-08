@@ -430,3 +430,10 @@ a.cita-fm:hover, a.cita-fm:focus-visible{ text-decoration:underline; }
 .orden-mv[disabled]{ opacity:.35; cursor: default; }
 .orden-out .q{ margin-top: 10px; }
 @media print{ .orden-wrap{ break-inside: avoid; } }
+
+/* ============================================================ LA IA COMO REVISORA */
+.ia-el{ margin: 12px 0; }
+.ia-tres{ margin: 6px 0; }
+.ia-tres p{ margin:0; }
+.ia-alerta strong{ color: var(--danger); }
+.reg-tabla .table-wrap{ margin: 6px 0; }

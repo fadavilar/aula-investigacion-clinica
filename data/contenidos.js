@@ -3,7 +3,7 @@ window.APP = {
   meta: {
     titulo: 'Aula de investigación clínica',
     subtitulo: 'Lectura crítica, revisiones sistemáticas con apoyo de IA, gestores de referencias y normas ofimáticas',
-    version: '0.6.1',
+    version: '0.6.2',
     actualizado: '2026-11-27',
     autor: 'Fabian Antonio Dávila Ramírez'
   },
@@ -486,6 +486,29 @@ window.APP = {
       ['Resumen', '8', '2', 'Se basa en todas las demás secciones [7].'],
       ['Referencias', 'Desde el paso 1', '8', 'Se reúnen en el gestor mientras se lee y se ordenan al final.']
     ]
+  },
+  /* La IA como revisora: ajuste de pregunta, objetivos, título, métodos y estado del arte (fuentes [3] a [6] de fuentesMetodo) */
+  iaAjuste: {
+    idea: 'En cada elemento del estudio, la IA hace una tarea acotada y la persona verifica algo concreto. La IA propone o critica; la persona decide, comprueba en la fuente y responde por el resultado. Usa la IA de tu elección y pega solo textos tuyos, sin datos de pacientes.',
+    elementos: [
+      { id: 'pregunta', t: '1. Pregunta', puede: 'actuar como revisora crítica con los cinco criterios FINER y proponer versiones más acotadas.', verificas: 'la novedad, con tu propia búsqueda en PubMed y LILACS, y la factibilidad con tus recursos reales.', alerta: 'la IA dice \'ya existe un estudio así\' o \'nadie lo ha estudiado\' sin que lo hayas comprobado.',
+        prompt: 'Actúa como revisor crítico de una pregunta de investigación clínica. Te pego mi pregunta y el diseño que pienso usar. Evalúala con los cinco criterios FINER (factible, interesante, novedosa, ética, relevante). Para cada criterio dime: 1) si la veo débil, parcial o sólida, 2) por qué, citando mis propias palabras, 3) una pregunta que yo debería poder responder para mejorarla. No inventes literatura ni cifras. Si para juzgar la novedad hace falta buscar, dime qué debo buscar y dónde, pero no afirmes que algo ya existe o no existe. Al final reescribe la pregunta en dos versiones más acotadas y marca qué cambió. Mi pregunta: [PEGA AQUÍ]. Diseño previsto: [PEGA AQUÍ].' },
+      { id: 'objetivos', t: '2. Objetivos', puede: 'revisar la coherencia entre pregunta, objetivo general y objetivos específicos.', verificas: 'que cada objetivo corresponda a una parte de la pregunta y que ninguna parte quede sin objetivo.', alerta: 'la IA agrega objetivos que tú no planteaste.',
+        prompt: 'Revisa la coherencia entre mi pregunta, mi objetivo general y mis objetivos específicos. Responde en una tabla con estas columnas: elemento, qué dice, ¿responde a la pregunta?, problema detectado. Señala los objetivos con más de un verbo, los verbos no medibles, los objetivos que no corresponden a ninguna parte de la pregunta y las partes de la pregunta sin objetivo. No agregues objetivos nuevos: propón solo reformulaciones y márcalas como sugerencia. Texto: [PEGA AQUÍ].' },
+      { id: 'titulo', t: '3. Título', puede: 'proponer variantes que nombren población, fenómeno o intervención, y diseño.', verificas: 'que el título no prometa más de lo que el diseño puede responder y que coincida con la pregunta y los objetivos.', alerta: 'títulos que afirman un efecto cuando el estudio solo describe, o que cambian el diseño.',
+        prompt: 'Propón cinco títulos para mi estudio. Cada título debe nombrar la población, el fenómeno o la intervención y el diseño, y no debe afirmar resultados que el estudio aún no tiene. Para cada uno dime en una línea qué elemento de mi pregunta destaca y cuál omite, y si es incoherente con alguno de mis objetivos. Mi pregunta y mis objetivos: [PEGA AQUÍ].' },
+      { id: 'metodos', t: '4. Métodos', puede: 'contrastar los métodos con cada objetivo específico y sugerir qué guía de reporte corresponde al diseño.', verificas: 'la guía de reporte en la página oficial de la guía, y cualquier cálculo de muestra, que debes repetir en la calculadora del aula.', alerta: 'un tamaño de muestra sin fórmula ni supuestos, o una guía de reporte que no corresponde al diseño.',
+        prompt: 'Compara mis métodos con mis objetivos. Para cada objetivo específico dime: qué variable o dato lo responde, con qué instrumento, con qué análisis, y si falta alguno de los tres. Sugiere qué guía de reporte (por ejemplo STROBE, CONSORT, PRISMA o TRIPOD) corresponde a mi diseño y por qué, y avísame si no estás seguro. Si calculas un tamaño de muestra, muestra la fórmula y todos los supuestos que usaste; yo lo recalcularé aparte. Mis métodos: [PEGA AQUÍ].' },
+      { id: 'estado', t: '5. Estado del arte', puede: 'resumir en una tabla los resúmenes (abstracts) que tú encontraste y proponer vacíos de conocimiento como hipótesis de trabajo.', verificas: 'cada referencia abriéndola por su DOI o PMID (autores, año, revista y título) y cada cifra contra el resumen o el artículo.', alerta: 'referencias que no aparecen al buscarlas, cifras que no están en el texto y afirmaciones sin cita.',
+        prompt: 'Voy a pegarte los resúmenes de [N] artículos que yo encontré en [PubMed o LILACS]. Resume en una tabla: referencia (como la pegué), población, diseño, hallazgo principal y limitación declarada. Usa solo lo que está en el texto pegado, cita entre comillas la frase que sustenta cada hallazgo y escribe \'no consta\' cuando el resumen no lo diga. No agregues artículos ni referencias que yo no te haya dado. Después propón, como hipótesis de trabajo, dos o tres vacíos de conocimiento que sugieren estos resúmenes y dime qué búsqueda adicional los confirmaría. Resúmenes: [PEGA AQUÍ].' }
+    ],
+    fuentes: [
+      'Quienes publican deben declarar el uso de IA en la carta de envío y en el manuscrito; la IA no puede figurar como autora; las personas responden por todo lo que la IA produzca; y la IA no se cita como fuente primaria [4].',
+      'Conviene registrar nombre y versión de la herramienta, fecha de acceso y fabricante [5]. Por eso el registro de uso incluye esos campos.',
+      'En un estudio con 636 citas generadas por ChatGPT, 55 % de las de GPT-3.5 y 18 % de las de GPT-4 eran inventadas [6]. Los modelos cambian y hoy pueden fallar menos o de otra forma; por eso toda referencia que proponga una IA se abre y se comprueba.',
+      'Un estudio de caso en salud pública evaluó 90 preguntas generadas por modelos de lenguaje con criterios tipo FINER y las halló de calidad aceptable [3]. Es un solo caso en un tema específico: sirve para pensar, no para delegar la decisión.'
+    ],
+    usos: ['Pregunta', 'Objetivos', 'Título', 'Métodos', 'Estado del arte']
   },
   /* Lectura crítica asistida por IA (clase del 27 de noviembre de 2026) */
   lecturaIA: {

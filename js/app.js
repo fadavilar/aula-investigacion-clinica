@@ -93,7 +93,8 @@ const SECCIONES = [
   { id:"guias", part:"II", toc:"¿Cuánto confiar en una guía?", title:"¿Cuánto confiar en una guía de práctica clínica y en un estudio económico?", sub:"AGREE II y razón de costo-efectividad incremental", open:false, subs:[{id:"guias-agree",label:"AGREE II"},{id:"guias-rcei",label:"Costo-efectividad"}] },
   { id:"articulos", part:"II", toc:"¿Y en un artículo real?", title:"¿Cómo se lee críticamente un artículo real?", sub:"Cinco artículos de PubMed, uno por diseño, con preguntas ajustadas", open:false },
   { id:"practica", part:"II", toc:"¿Reconoces el diseño?", title:"¿Reconoces el diseño, la herramienta y la medida?", sub:"Preguntas de práctica con retroalimentación", open:false },
-  { id:"revision", part:"III", toc:"¿Cómo se hace una revisión con IA?", title:"¿Cómo se hace una revisión sistemática con apoyo de IA?", sub:"Diez fases, buenas prácticas y declaración de uso", open:false, subs:[{id:"revision-fases",label:"Las diez fases"},{id:"revision-practicas",label:"Buenas prácticas"},{id:"revision-declaracion",label:"Declaración de uso de IA"},{id:"revision-claude",label:"Qué necesitas en Claude"}] },
+  { id:"revision", part:"III", toc:"¿Cómo se hace una revisión con IA?", title:"¿Cómo se hace una revisión sistemática con apoyo de IA?", sub:"Diez fases, buenas prácticas y declaración de uso", open:false, subs:[{id:"revision-fases",label:"Las diez fases"},{id:"revision-practicas",label:"Buenas prácticas"},{id:"revision-declaracion",label:"Registro y declaración de uso de IA"},{id:"revision-claude",label:"Qué necesitas en Claude"}] },
+  { id:"ia-ajuste", part:"III", toc:"¿Cómo ayuda la IA a ajustar tu estudio?", title:"La IA como revisora, no como autora", sub:"Pregunta, objetivos, título, métodos y estado del arte: qué hace la IA y qué verificas tú", open:false, subs:[{id:"ia-elementos",label:"Elemento por elemento"},{id:"ia-fuentes",label:"Qué dicen las fuentes"},{id:"ia-registro",label:"Registro de uso de IA"}] },
   { id:"avance", part:"III", toc:"¿Cómo presentas el avance?", title:"¿Cómo se recogen los datos y se presenta el avance de resultados?", sub:"Lista de Proyecto II y plantilla del diccionario de variables", open:false, subs:[{id:"avance-diccionario",label:"Diccionario de variables"}] },
   { id:"citas", part:"III", toc:"¿Cómo se citan las referencias?", title:"¿Cómo se citan las referencias?", sub:"Mendeley y estilo Vancouver", open:false },
   { id:"orden-articulo", part:"III", toc:"¿En qué orden se escribe?", title:"Se escribe en un orden y se lee en otro", sub:"Orden de construcción frente a orden de presentación del artículo", open:false, subs:[{id:"orden-diagrama",label:"Diagrama"},{id:"orden-tabla",label:"Tabla"},{id:"orden-practica",label:"Para practicar"}] },
@@ -131,6 +132,7 @@ const IDEAS = {
   efecto:"Un resultado se lee con su tamaño, absoluto y relativo, y con su intervalo de confianza.",
   finer:"PICO, PECO o PCC dan forma a la pregunta; FINER ayuda a decidir si ya está lista para convertirse en un estudio.",
   "orden-articulo":"El lector recorre el artículo de título a conclusión, pero quien escribe empieza por la pregunta, los métodos y los resultados.",
+  "ia-ajuste":"La IA propone o critica; la persona decide, comprueba en la fuente y responde por el resultado.",
   revision:"La IA acelera tareas; las decisiones y la responsabilidad son del equipo revisor.",
   citas:"Las citas se insertan con un gestor de referencias y cada una se verifica con su DOI o su URL.",
   formato:"Un manuscrito bien presentado usa estilos, numeración automática y datos ordenados.",
@@ -679,23 +681,8 @@ function revision(){
   M.sub(b, "revision-practicas", "Buenas prácticas");
   b.appendChild(el("ul",{class:"bp"}, A.mejoresPracticas.map(t=> el("li",null,[t]))));
 
-  M.sub(b, "revision-declaracion", "Generador de declaración de uso de IA", "Completa los campos y copia el texto para la sección de métodos. Es una plantilla: revísala con tu equipo y con las normas de la revista.");
-  const campos = [["d_herr","Herramienta y versión","Ej.: nombre del modelo y versión"],["d_fecha","Fecha de uso",""],["d_fase","Fase de la revisión",""],["d_prop","Para qué se usó","Ej.: proponer sinónimos para la ecuación"],["d_ver","Cómo se verificó","Ej.: dos revisores contrastaron con los artículos"],["d_resp","Responsables","Ej.: autoras y autores del equipo"]];
-  const form = el("div",{class:"decl"}), outD = el("pre",{class:"out", tabindex:"0"});
-  campos.forEach(c=>{
-    const inp = c[0] === "d_fase" ? el("select",{id:c[0]}, A.fases.map(f=> el("option",null,[f.nombre]))) : el("input",{id:c[0], type:c[0] === "d_fecha" ? "date" : "text", placeholder:c[2]});
-    inp.addEventListener("input", decl); inp.addEventListener("change", decl); form.appendChild(el("label",null,[c[1], inp]));
-  });
-  b.appendChild(form); b.appendChild(outD);
-  const copiar = el("button",{type:"button", class:"btn btn-primary"},["Copiar texto"]), msg = el("span",{class:"muted small", role:"status"});
-  b.appendChild(el("div",{class:"tools-row"},[copiar, msg]));
-  function decl(){
-    const v = (id, alt)=> (form.querySelector("#" + id).value || "").trim() || alt;
-    outD.textContent = "Declaración de uso de inteligencia artificial. Se utilizó " + v("d_herr","[herramienta y versión]") + " (fecha de uso: " + v("d_fecha","[fecha]") + ") en la fase de " + v("d_fase","[fase]") + " para " + v("d_prop","[propósito]") + ". Los resultados se verificaron así: " + v("d_ver","[método de verificación]") + ". La responsabilidad de las decisiones y del contenido final es de " + v("d_resp","[responsables]") + ", y la IA no reemplazó el juicio del equipo.";
-  }
-  decl();
-  copiar.addEventListener("click", ()=>{ const t = outD.textContent, ok = ()=>{ msg.textContent = "Texto copiado."; setTimeout(()=> msg.textContent = "", 2500); };
-    if(navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(t).then(ok, ()=> msg.textContent = "Selecciona el texto y cópialo con Ctrl+C."); else msg.textContent = "Selecciona el texto y cópialo con Ctrl+C."; });
+  M.sub(b, "revision-declaracion", "Registro y declaración de uso de IA", "Completa los campos, copia la declaración para la sección de métodos y guarda cada uso en el registro. Es una plantilla: revísala con tu equipo y con las normas de la revista.");
+  if(window.AULA_METODO) window.AULA_METODO.registro(b, "rv");
 
   M.sub(b, "revision-claude", "Qué necesitas en Claude");
   b.appendChild(M.tabla(["Nombre","Tipo","Para qué","Nota"], A.herramientasClaude.map(h=> [h.nombre, h.tipo, h.paraQue, h.nota])));
@@ -1510,7 +1497,7 @@ M.iniciar({
   contenido: C, secciones: SECCIONES, partes: PARTES, ideas: IDEAS,
   entidad: { nombre:"diseño", inicial:null, valida: cod=> !!disCod(cod) },
   render(){ perfilesAutor(); resumen(); alcance("conjunta", "conjunta-alcance"); alcance("r1", "r1-alcance"); alcance("r2", "r2-alcance"); evaluacion();
-    const F = window.AULA_FORM; if(F){ [["C","conjunta"],["R1","r1"],["R2","r2"]].forEach(x=>{ F.evaluar($(x[1] + "-preguntas"), x[0]); F.entregas($(x[1] + "-entregas"), x[0]); }); F.docente($("docente")); F.articulos($("articulos")); } temas(); pregunta(); const AM = window.AULA_METODO; if(AM){ AM.finer($("finer")); } diseno(); muestra(); variables(); protocolo(); practica(); efecto(); pronostico(); diagnostica(); metanalisis(); guias(); revision(); avance(); citas(); if(AM) AM.orden($("orden-articulo")); formato(); recursos(); enlazar(document.getElementById("accordion")); },
+    const F = window.AULA_FORM; if(F){ [["C","conjunta"],["R1","r1"],["R2","r2"]].forEach(x=>{ F.evaluar($(x[1] + "-preguntas"), x[0]); F.entregas($(x[1] + "-entregas"), x[0]); }); F.docente($("docente")); F.articulos($("articulos")); } temas(); pregunta(); const AM = window.AULA_METODO; if(AM){ AM.finer($("finer")); } diseno(); muestra(); variables(); protocolo(); practica(); efecto(); pronostico(); diagnostica(); metanalisis(); guias(); revision(); if(AM) AM.iaAjuste($("ia-ajuste")); avance(); citas(); if(AM) AM.orden($("orden-articulo")); formato(); recursos(); enlazar(document.getElementById("accordion")); },
   indice(){
     return DIS.map(d=> ({ type:"Diseño", label:d.nombre, detail:d.guia + " · " + d.herramienta, sec:"diseno", anchor:"diseno-selector", cod:d.cod }))
       .concat(MU.calculadoras.map(h=> ({ type:"Tamaño de muestra", label:h.t, detail:"Hoja " + h.hoja + " del Excel", sec:"muestra", anchor:"muestra-calculadora" })))
